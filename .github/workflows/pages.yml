@@ -1,0 +1,54 @@
+# GitHub Pages — serve the STATIC app shell only (no Supabase, no secrets, no server).
+# HONEST: GitHub Pages is plain static; it does NOT run my server.js allowlist. We
+# stage ONLY public app files into _site (mirroring the allowlist) + exclude
+# source/server/readme/tests/android/package files. HTTPS is provided => secure
+# context for Web Crypto + WebRTC + PWA. Subpath (/Afritech/) supported: app uses
+# relative paths + service-worker scope + manifest './'. NOT audited; not tested here.
+name: Deploy static app shell to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm test   # 14 tests before publishing
+
+      - name: Stage app shell (allowlist -> _site)
+        run: |
+          mkdir -p _site/africhat/vendor _site/assets
+          cp index.html manifest.json style.css app.js afriid-local.js service-worker.js sw.js _site/
+          cp -r assets/* _site/assets/
+          cp africhat/africhat-messaging.js africhat/africhat-messaging.css africhat/africhat-p2p.js africhat/africhat-p2p-chat.html africhat/africhat-p2p-chat.js africhat/africhat-contacts.js _site/africhat/
+          cp africhat/vendor/*.js africhat/vendor/*.txt _site/africhat/vendor/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
