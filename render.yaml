@@ -1,0 +1,15 @@
+# Render blueprint — AfriTech (local-first + P2P, NO Supabase, no secrets, no DB)
+# Connect a git repo in Render; every push to the default branch auto-deploys.
+services:
+  - type: web
+    name: afritech
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    # `npm start` => `node server.js`. Render provides HTTPS + PORT; server reads PORT. Binds all interfaces.
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # No Supabase keys, no secrets, no database. Do NOT add a service-role key anywhere.
+    # healthCheckPath: /

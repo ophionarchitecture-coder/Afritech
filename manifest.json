@@ -1,0 +1,22 @@
+{
+  "name": "AfriTech",
+  "short_name": "AfriTech",
+  "description": "AfriTech — One Africa. Endless possibilities.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080811",
+  "theme_color": "#080811",
+  "icons": [
+    {
+      "src": "assets/icons/afritech-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/afritech-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

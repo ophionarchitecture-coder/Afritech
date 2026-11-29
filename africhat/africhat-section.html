@@ -1,0 +1,20 @@
+<!-- Replace only the existing <section id="page-africhat">...</section> with this section. -->
+<section class="page" id="page-africhat" data-title="AfriChat">
+  <div class="page-intro"><span class="eyebrow">CONVERSATIONS THAT CONNECT</span><h1>AfriChat<span class="title-period">.</span></h1><p>Online messages sync through AfriTech's database. If the connection drops, outgoing messages can wait on this device.</p></div>
+  <div class="mesh-status-row" aria-live="polite"><span class="mesh-status-dot" id="afcNetworkDot"></span><strong id="afcNetworkStatus">Checking connection…</strong><span class="mesh-status-copy" id="afcDeliveryStatus">Local outbox available on this device</span></div>
+  <div class="chat-live-layout panel">
+    <aside class="chat-live-sidebar">
+      <div class="chat-sidebar-head"><h2>Messages</h2><span class="preview-label" id="afcAccountBadge">CHECKING SESSION</span></div>
+      <form class="chat-search-form" id="afcUserSearchForm"><label class="sr-only" for="afcUserSearch">Find a user</label><input id="afcUserSearch" type="search" placeholder="Find by username or name" autocomplete="off"><button class="btn btn-quiet" type="submit">Find</button></form>
+      <div class="chat-results" id="afcUserResults" aria-live="polite"><p class="chat-empty">Sign in, then search for a registered username.</p></div>
+      <div class="chat-list-heading">Your conversations</div><div class="chat-live-contacts" id="afcConversationList"><p class="chat-empty">Your conversations will appear here.</p></div>
+    </aside>
+    <section class="chat-live-window" aria-label="Conversation">
+      <header class="chat-live-head"><div><strong id="afcChatTitle">Welcome to AfriChat</strong><small id="afcChatSubtitle">Choose a user or open a conversation.</small></div><span class="preview-label" id="afcChatMode">READY</span></header>
+      <div class="chat-live-messages" id="afcMessages" aria-live="polite"><div class="chat-empty large-empty"><span>◌</span><strong>Your conversations start here.</strong><p>Sign in and search for another registered AfriTech user to begin.</p></div></div>
+      <form class="chat-live-composer" id="afcComposer"><label class="sr-only" for="afcMessageInput">Write a message</label><textarea id="afcMessageInput" rows="1" maxlength="4000" placeholder="Write a message…" disabled></textarea><button class="btn btn-primary" id="afcSendButton" type="submit" disabled>Send ↗</button></form>
+      <div class="chat-composer-foot"><span id="afcComposerHint">Choose a conversation to start messaging.</span><span>Up to 4,000 characters</span></div>
+    </section>
+  </div>
+  <div class="feature-strip"><div><span class="tile-icon purple">◌</span><strong>Direct conversations</strong><small>Private one-to-one access rules.</small></div><div><span class="tile-icon gold">↔</span><strong>Offline outbox</strong><small>Queued on this device until internet returns.</small></div><div><span class="tile-icon green">⌁</span><strong>Mesh is the next layer</strong><small>Multi-hop peer routing is not claimed as live yet.</small></div></div>
+</section>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080811">
+  <meta name="description" content="AfriTech — One Africa. Endless Possibilities. Local-first, offline + peer-to-peer African digital ecosystem prototype.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/afritech-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/afritech-192.png">
+  <title>AfriTech — One Africa. Endless Possibilities.</title>
+  <script>
+    try { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("intro-dismissed"); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="africhat/africhat-messaging.css">
+</head>
+<body>
+  <div class="brand-intro" id="brandIntro" aria-label="AfriTech introduction">
+    <button class="intro-skip" id="skipIntro" type="button">Skip intro</button>
+    <div class="intro-content">
+      <div class="intro-orbit intro-orbit-one"></div><div class="intro-orbit intro-orbit-two"></div>
+      <div class="intro-logo-wrap"><span class="intro-glow"></span><img class="intro-logo" src="assets/afritech-logo.png" alt="AfriTech"></div>
+      <p class="intro-kicker">WELCOME TO YOUR AFRICAN DIGITAL SPACE</p>
+      <h1 class="intro-wordmark">Afri<span>Tech</span></h1>
+      <p class="intro-tagline">One Africa. Endless possibilities.</p>
+      <div class="intro-progress" aria-hidden="true"><span></span></div>
+    </div>
+    <div class="intro-footer" aria-hidden="true"><span>ROOTED IN AFRICA</span><i></i><span>CONNECTED TO THE WORLD</span></div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" data-page="home" aria-label="AfriTech home">
+        <span class="brand-mark" aria-hidden="true"><img src="assets/afritech-logo.png" alt=""></span>
+        <span class="brand-copy"><strong>Afri<span>Tech</span></strong><small>ONE AFRICA · ENDLESS POSSIBILITIES</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="nav-list" id="mainNav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span><span>Home</span></button>
+        <button class="nav-item" data-page="afriid"><span class="nav-icon">◉</span><span>AfriID</span><span class="nav-tag live">LOCAL</span></button>
+        <button class="nav-item" data-page="africhat"><span class="nav-icon">◌</span><span>AfriChat</span><span class="nav-tag live">P2P</span></button>
+        <button class="nav-item" data-page="afrisocial"><span class="nav-icon">◎</span><span>AfriSocial</span></button>
+        <button class="nav-item" data-page="afri-ai"><span class="nav-icon">✧</span><span>AfriAI</span></button>
+        <button class="nav-item" data-page="afrilearn"><span class="nav-icon">▤</span><span>AfriLearn</span></button>
+        <button class="nav-item" data-page="afrimail"><span class="nav-icon">✉</span><span>AfriMail</span></button>
+        <button class="nav-item" data-page="afripay"><span class="nav-icon">₦</span><span>AfriPay</span></button>
+        <button class="nav-item" data-page="afrimarket"><span class="nav-icon">◇</span><span>AfriMarket</span></button>
+        <button class="nav-item" data-page="afrimaps"><span class="nav-icon">⌖</span><span>AfriMaps</span></button>
+        <button class="nav-item" data-page="afriwork"><span class="nav-icon">▣</span><span>AfriWork</span></button>
+        <button class="nav-item" data-page="afri-media"><span class="nav-icon">▷</span><span>AfriMedia & Games</span></button>
+        <button class="nav-item" data-page="communities"><span class="nav-icon">♧</span><span>Communities</span></button>
+        <button class="nav-item" data-page="afrinet"><span class="nav-icon">⌁</span><span>AfriNet</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-page="security"><span class="nav-icon">⬡</span><span>Security & Privacy</span></button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+        <div class="offline-card" id="accountServiceStatus" data-state="checking" role="status" aria-live="polite"><span class="status-dot"></span><div><strong id="accountServiceTitle">AfriID local</strong><small id="accountServiceDetail">No account service · works offline</small></div></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
+        <div class="topbar-heading">
+          <small class="top-welcome" aria-live="polite">Welcome, <strong id="topWelcomeName">Guest</strong><span class="offline-indicator" id="offlineIndicator" hidden> · Offline</span></small>
+          <div class="breadcrumb"><span>AfriTech</span><b>/</b><strong id="pageCrumb">Home</strong></div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button" data-page="notifications" aria-label="Notifications">♧<i class="notification-dot"></i></button>
+          <button class="profile-chip" data-page="afriid"><span class="avatar">A</span><span class="profile-name">Guest user</span><span class="chevron">⌄</span></button>
+        </div>
+      </header>
+
+      <!-- HOME -->
+      <section class="page active" id="page-home" data-title="Home">
+        <div class="welcome-banner">
+          <div class="welcome-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR AFRICAN DIGITAL SPACE</span>
+            <h1>One Africa.<br><span>Endless possibilities.</span></h1>
+            <p>Connect, learn, create, and move forward — local-first, offline + peer-to-peer, no central server.</p>
+            <div class="welcome-actions"><button class="btn btn-primary" data-page="afriid">Set up AfriID <span>→</span></button><button class="btn btn-quiet" data-page="africhat">Explore AfriChat</button></div>
+          </div>
+          <div class="africa-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="africa-symbol">✦</div><div class="art-caption">BUILT FOR AFRICA<br><b>BUILT FOR EVERYONE</b></div><span class="spark s1">✦</span><span class="spark s2">·</span><span class="spark s3">✧</span></div>
+        </div>
+        <div class="section-heading"><div><span class="eyebrow">THE ECOSYSTEM</span><h2>Your digital life, connected</h2></div><span class="subtle">A growing set of tools</span></div>
+        <div class="quick-grid">
+          <button class="quick-card feature-card" data-page="africhat"><span class="tile-icon purple">◌</span><span class="card-arrow">↗</span><strong>AfriChat</strong><small>Offline + peer-to-peer, end-to-end encrypted.</small><span class="mini-status status-ready">Ready</span></button>
+          <button class="quick-card" data-page="afrilearn"><span class="tile-icon gold">▤</span><span class="card-arrow">↗</span><strong>AfriLearn</strong><small>Learn skills. Practice. Grow.</small><span class="mini-status">Coming soon</span></button>
+          <button class="quick-card" data-page="afri-ai"><span class="tile-icon violet">✧</span><span class="card-arrow">↗</span><strong>AfriAI</strong><small>Explore ideas and solve problems.</small><span class="mini-status">Coming soon</span></button>
+          <button class="quick-card" data-page="afrinet"><span class="tile-icon green">⌁</span><span class="card-arrow">↗</span><strong>AfriNet</strong><small>Local and offline connectivity.</small><span class="mini-status">Coming soon</span></button>
+        </div>
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">MADE FOR YOUR EVERYDAY</span><h2>Explore AfriTech</h2></div><button class="text-button" data-page="all-modules">View all modules →</button></div>
+        <div class="module-grid" id="moduleGrid"></div>
+        <div class="bottom-note"><span class="status-dot"></span><span>Local-first + offline + peer-to-peer. AfriID + AfriChat are working prototypes; other AfriTech features remain previews until built and tested. No Supabase, no central server, not audited.</span></div>
+      </section>
+
+      <!-- AFRIID (local-first, NO Supabase) -->
+      <section class="page" id="page-afriid" data-title="AfriID">
+        <div class="page-intro"><span class="eyebrow" id="afriIdEyebrow">YOUR DIGITAL IDENTITY</span><h1 id="afriIdTitle">One identity.<br><span>More possibilities.</span></h1><p id="afriIdIntro">Your AfriID is a <b>local, offline identity on this device</b>. No email, no password, no server account, no Supabase. A cryptographic key + profile stays on this device; share only your public key. Nothing is uploaded.</p></div>
+        <div class="form-layout">
+          <div class="panel form-panel">
+            <div class="panel-heading"><span class="tile-icon gold">◉</span><div><h2 id="authHeading">Create your local AfriID</h2><p id="authSubheading">No account service. Stored only on this device.</p></div></div>
+            <p class="auth-notice" id="authNotice">This is per-device identity, not verified legal identity and not globally unique. No email confirmation, SMS, password reset, or recovery unless you export a backup. <b>Protect this device.</b></p>
+            <form id="demoIdForm">
+              <label for="fullName">Display name</label>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Enter your name" maxlength="60" required>
+              <label for="username">Choose a username</label>
+              <input id="username" name="username" type="text" autocomplete="username" placeholder="yourname" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" title="Use 3–24 letters, numbers, or underscores." required>
+              <small class="form-footnote">Username is a local profile label, not verified or globally reserved.</small>
+              <label for="countryCode">African country <span class="optional-label">Optional</span></label>
+              <select id="countryCode" name="countryCode">
+                <option value="">Choose a country</option><option value="OTHER">Outside Africa / other</option>
+                <option value="DZ">Algeria</option><option value="AO">Angola</option><option value="BJ">Benin</option><option value="BW">Botswana</option><option value="BF">Burkina Faso</option><option value="BI">Burundi</option><option value="CV">Cabo Verde</option><option value="CM">Cameroon</option><option value="CF">Central African Republic</option><option value="TD">Chad</option><option value="KM">Comoros</option><option value="CG">Congo (Republic of the)</option><option value="CD">Democratic Republic of the Congo</option><option value="CI">Cote d'Ivoire</option><option value="DJ">Djibouti</option><option value="EG">Egypt</option><option value="GQ">Equatorial Guinea</option><option value="ER">Eritrea</option><option value="SZ">Eswatini</option><option value="ET">Ethiopia</option><option value="GA">Gabon</option><option value="GM">Gambia</option><option value="GN">Guinea</option><option value="GW">Guinea-Bissau</option><option value="KE">Kenya</option><option value="LS">Lesotho</option><option value="LR">Liberia</option><option value="LY">Libya</option><option value="MG">Madagascar</option><option value="MW">Malawi</option><option value="ML">Mali</option><option value="MR">Mauritania</option><option value="MU">Mauritius</option><option value="MA">Morocco</option><option value="MZ">Mozambique</option><option value="NA">Namibia</option><option value="NE">Niger</option><option value="NG">Nigeria</option><option value="RW">Rwanda</option><option value="ST">Sao Tome and Principe</option><option value="SN">Senegal</option><option value="SC">Seychelles</option><option value="SL">Sierra Leone</option><option value="SO">Somalia</option><option value="ZA">South Africa</option><option value="SS">South Sudan</option><option value="SD">Sudan</option><option value="TZ">Tanzania</option><option value="TG">Togo</option><option value="TN">Tunisia</option><option value="UG">Uganda</option><option value="ZM">Zambia</option><option value="ZW">Zimbabwe</option>
+              </select>
+              <label for="preferredLanguage">Preferred language <span class="optional-label">Optional</span></label>
+              <select id="preferredLanguage" name="preferredLanguage">
+                <option value="">Choose a language</option><option value="en">English</option><option value="fr">French</option><option value="ar">Arabic</option><option value="pt">Portuguese</option><option value="sw">Swahili</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option><option value="am">Amharic</option><option value="so">Somali</option><option value="af">Afrikaans</option><option value="rw">Kinyarwanda</option><option value="wo">Wolof</option><option value="zu">Zulu</option><option value="sn">Shona</option><option value="other">Other / not listed</option>
+              </select>
+              <button class="btn btn-primary full-width" id="registerButton" type="submit">Create local AfriID <span>→</span></button>
+              <p class="form-footnote" id="authMessage" data-state="info" role="status" aria-live="polite">No email, no server, no password. Everything stays on this device.</p>
+            </form>
+            <div class="signed-in-panel" id="signedInPanel" hidden>
+              <span class="status-dot"></span><div><strong id="accountName">AfriTech user</strong><small id="accountEmail"></small><small id="accountRegion"></small><small id="afriIdSafety" class="form-footnote"></small></div>
+              <button class="btn btn-quiet" id="signOutButton" type="button">Sign out</button>
+            </div>
+            <form class="profile-editor" id="profileEditForm" hidden>
+              <div class="panel-heading"><span class="tile-icon purple">◉</span><div><h2>Edit your profile</h2><p>Stored only in your private on-device AfriID.</p></div></div>
+              <label for="profileDisplayName">Display name</label><input id="profileDisplayName" name="displayName" type="text" autocomplete="name" maxlength="60" required>
+              <label for="profileUsername">Username</label><input id="profileUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" title="Use 3–24 letters, numbers, or underscores." required>
+              <label for="profileDateOfBirth">Date of birth <span class="optional-label">Optional · private</span></label><input id="profileDateOfBirth" name="dateOfBirth" type="date" autocomplete="bday" aria-describedby="profileDobPrivacy">
+              <small class="form-footnote" id="profileDobPrivacy">Visible only to you on this device. Leave blank if you don't want to store it.</small>
+              <button class="btn btn-primary full-width" id="saveProfileButton" type="submit">Save profile</button>
+              <p class="form-footnote" id="profileEditMessage" role="status" aria-live="polite"></p>
+            </form>
+            <div class="row" style="margin-top:12px"><button class="btn btn-quiet" id="resetAfriId" type="button">Reset / forget this AfriID on this device</button></div>
+          </div>
+          <div class="panel identity-panel"><div class="identity-pattern" aria-hidden="true"><span>✦</span><span>◇</span><span>✧</span><span>◈</span></div><div class="identity-emblem">✦</div><span class="eyebrow">AFRITECH ID</span><h2>Rooted here.<br>Connected everywhere.</h2><p>Your AfriID is yours. No company, no server, no national ID. Share only what you choose.</p><ul class="check-list"><li>Local key + profile on this device</li><li>No email, password, SMS, or Supabase</li><li>No national ID, passport, or payment collected</li></ul><div class="preview-label">LOCAL IDENTITY · OFFLINE</div></div>
+        </div>
+      </section>
+
+      <!-- AFRICHAT (local-first + P2P + offline) -->
+      <section class="page" id="page-africhat" data-title="AfriChat">
+        <div class="page-intro"><span class="eyebrow">CONVERSATIONS THAT CONNECT</span><h1>AfriChat<span class="title-period">.</span></h1><p>Local-first + offline + peer-to-peer. Messages are stored on this device; end-to-end encrypted when connected peer-to-peer. <b>No server, no Supabase.</b> Cross-distance needs some connectivity; no guaranteed delivery; not audited. <a href="africhat/africhat-p2p-chat.html" class="text-button">Open standalone P2P chat →</a></p></div>
+        <div class="mesh-status-row" aria-live="polite"><span class="mesh-status-dot" id="afcNetworkDot"></span><strong id="afcNetworkStatus">Checking connection…</strong><span class="mesh-status-copy" id="afcDeliveryStatus">Local outbox available on this device</span></div>
+        <div class="chat-live-layout panel">
+          <aside class="chat-live-sidebar">
+            <div class="chat-sidebar-head"><h2>Messages</h2><span class="preview-label" id="afcAccountBadge">LOCAL</span></div>
+            <form class="chat-search-form" id="afcUserSearchForm"><label class="sr-only" for="afcUserSearch">Find a contact</label><input id="afcUserSearch" type="search" placeholder="Find local contact / username" autocomplete="off"><button class="btn btn-quiet" type="submit">Find</button></form>
+            <div class="chat-results" id="afcUserResults" aria-live="polite"><p class="chat-empty">Add contacts via QR/local card, or use standalone P2P chat to connect a peer.</p></div>
+            <button class="afc-contact-launch" id="afcOpenContacts" type="button" aria-haspopup="dialog" aria-controls="afcContactsDialog"><span class="afc-contact-launch-icon" aria-hidden="true">⌗</span><span><strong>Contacts &amp; QR</strong><small>Exchange cards · saved on this device</small></span><span class="afc-contact-launch-arrow" aria-hidden="true">›</span></button>
+            <div class="chat-list-heading">Your conversations</div><div class="chat-live-contacts" id="afcConversationList"><p class="chat-empty">Your conversations will appear here.</p></div>
+          </aside>
+          <section class="chat-live-window" aria-label="Conversation">
+            <header class="chat-live-head"><div><strong id="afcChatTitle">Welcome to AfriChat</strong><small id="afcChatSubtitle">Local-first · peer-to-peer · end-to-end encrypted</small></div><span class="preview-label" id="afcChatMode">READY</span></header>
+            <div class="chat-live-messages" id="afcMessages" aria-live="polite"><div class="chat-empty large-empty"><span>◌</span><strong>Your conversations start here.</strong><p>Add a contact or open the standalone P2P chat. Offline messages queue on this device.</p></div></div>
+            <form class="chat-live-composer" id="afcComposer"><label class="sr-only" for="afcMessageInput">Write a message</label><textarea id="afcMessageInput" rows="1" maxlength="4000" placeholder="Write a message…" disabled></textarea><button class="btn btn-primary" id="afcSendButton" type="submit" disabled>Send ↗</button></form>
+            <div class="chat-composer-foot"><span id="afcComposerHint">Open the standalone P2P chat to connect a peer, or add a local contact.</span><span>Up to 4,000 characters</span></div>
+          </section>
+        </div>
+        <!-- contacts dialog (local QR; required ids for africhat-contacts.js) -->
+        <dialog class="afc-contacts-dialog" id="afcContactsDialog" aria-labelledby="afcContactsTitle" aria-describedby="afcContactsDescription">
+          <div class="afc-contacts-dialog-head"><div><span class="eyebrow">PRIVATE ON THIS DEVICE</span><h2 id="afcContactsTitle">Contacts &amp; QR</h2><p id="afcContactsDescription">Exchange contact cards offline. Scanning does not verify identity or establish a live connection.</p></div><button class="afc-dialog-close" id="afcCloseContacts" type="button" aria-label="Close contacts">×</button></div>
+          <section class="afc-storage-card" aria-labelledby="afcStorageTitle"><div class="afc-storage-copy"><strong id="afcStorageTitle">On-device storage</strong><small id="afcStorageStatus" role="status" aria-live="polite">Checking browser storage…</small><small id="afcStorageUsage"></small></div><button class="btn btn-quiet" id="afcRequestStorage" type="button">Keep data on this device</button></section>
+          <div class="afc-storage-note">Chats cached here; offline messages + accepted contacts saved here. Browsers may clear local data. This browser does not relay data as a mesh.</div>
+          <div class="afc-contact-tools"><button class="btn btn-quiet" id="afcShowMyQr" type="button" disabled>My contact QR</button><button class="btn btn-quiet" id="afcStartScan" type="button">Scan QR</button><label class="btn btn-quiet afc-import-button" for="afcQrImage">Import QR image</label><input id="afcQrImage" class="afc-file-input" type="file" accept="image/*"></div>
+          <div class="afc-contact-panel" id="afcContactPanel"><p class="chat-empty" id="afcContactStatus" role="status" aria-live="polite">Contact exchange is local. A scanned QR is not identity verification or a live connection.</p><div class="afc-own-qr" id="afcOwnQr" hidden><strong>Your shareable contact card</strong><div class="afc-qr-image" id="afcQrCode"></div><small id="afcQrLabel"></small><small>Only stable id + username + display name. Never share a QR you don't want others to save.</small></div><div class="afc-camera" id="afcCameraPanel" hidden><video id="afcCameraVideo" muted playsinline></video><button class="btn btn-quiet" id="afcStopScan" type="button">Stop camera</button></div><div class="afc-contact-preview" id="afcContactPreview" hidden><strong>Contact preview</strong><span id="afcPreviewName"></span><span id="afcPreviewUsername"></span><small id="afcPreviewId"></small><p>Only add this person if you recognize and trust this identity. Scanning does not verify who they are.</p><div class="afc-preview-actions"><button class="btn btn-primary" id="afcApproveContact" type="button">Add contact</button><button class="btn btn-quiet" id="afcCancelContact" type="button">Cancel</button></div></div><div class="afc-saved-contacts" id="afcSavedContacts" aria-live="polite"><p class="chat-empty">No contacts saved on this device yet.</p></div></div>
+        </dialog>
+        <div class="feature-strip"><div><span class="tile-icon purple">◌</span><strong>Direct conversations</strong><small>Local-first, end-to-end encrypted P2P.</small></div><div><span class="tile-icon gold">↔</span><strong>Offline outbox</strong><small>Queued on this device until reconnected.</small></div><div><span class="tile-icon green">⌁</span><strong>Mesh honesty</strong><small>Basic relay; not guaranteed multi-hop; native mesh separate.</small></div></div>
+      </section>
+
+      <!-- COMING -->
+      <section class="page" id="page-coming" data-title="Coming Soon"><div class="coming-wrap"><div class="coming-orb"><span>✦</span></div><span class="eyebrow">PART OF THE AFRITECH ECOSYSTEM</span><h1 id="comingTitle">Something good is coming.</h1><p id="comingDescription">We're building this carefully, one useful feature at a time.</p><div class="coming-badge"><span class="status-dot"></span> COMING SOON</div><button class="btn btn-primary" data-page="home">Back to home <span>→</span></button><p class="honesty-note">This module is not functional yet.</p></div></section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings" data-title="Settings"><div class="page-intro"><span class="eyebrow">MAKE IT YOURS</span><h1>Settings<span class="title-period">.</span></h1><p>Choose how the AfriTech interface looks on this device.</p></div><div class="panel settings-panel"><div class="setting-row"><div><strong>Appearance</strong><small>Choose the look that's comfortable for you.</small></div><div class="theme-options"><button class="theme-choice active" data-theme="dark">Dark</button><button class="theme-choice" data-theme="light">Light</button><button class="theme-choice" data-theme="soft">Soft</button></div></div><div class="setting-row"><div><strong>Interface status</strong><small>AfriID is local-first. No Supabase, no server account. Other modules remain previews.</small></div><span class="coming-badge small-badge">LOCAL-FIRST</span></div><div class="setting-row"><div><strong>Data and privacy</strong><small>Everything is on this device. No government ID. Back up your own keys if you want.</small></div><button class="text-button" data-page="security">View plan →</button></div></div></section>
+
+      <!-- SECURITY -->
+      <section class="page" id="page-security" data-title="Security & Privacy"><div class="page-intro"><span class="eyebrow">TRUST IS THE FOUNDATION</span><h1>Security & Privacy<span class="title-period">.</span></h1><p>Local-first + offline + peer-to-peer. No Supabase, no central server. Identity-document verification and other account features are not active. <b>Not independently audited.</b></p></div><div class="security-grid"><div class="panel security-card"><span class="tile-icon gold">⬡</span><h2>Identity & access</h2><p>AfriID is a per-device cryptographic key + profile. No email/password/SMS/Supabase. No global uniqueness or legal verification. No server session.</p><span class="mini-status">Local identity</span></div><div class="panel security-card"><span class="tile-icon purple">▣</span><h2>Data protection</h2><p>Everything stays on this device. No government ID, payment, or passport. Private key in on-device storage; protect the device. No cloud sync.</p><span class="mini-status">On-device</span></div><div class="panel security-card"><span class="tile-icon green">◈</span><h2>Safe messaging</h2><p>AfriChat local-first + P2P; end-to-end encrypted when peer-to-peer. Not audited; verify safety numbers; no guaranteed delivery.</p><span class="mini-status">E2E P2P</span></div><div class="panel security-card"><span class="tile-icon violet">✓</span><h2>Verification</h2><p>No email/identity verification. Peer identity verified out-of-band via shared key + safety number. Scanned QR ≠ verified identity.</p><span class="mini-status">Out-of-band</span></div></div><div class="security-warning">Use a secure device + browser. No recovery unless you back up your own keys. Never enter passport, national-ID, or payment details. Not audited.</div></section>
+
+      <!-- ALL MODULES -->
+      <section class="page" id="page-all-modules" data-title="All modules"><div class="page-intro"><span class="eyebrow">THE BIGGER PICTURE</span><h1>One ecosystem<span class="title-period">.</span></h1><p>Available modules open; others are marked Coming Soon.</p></div><label class="module-search-label" for="moduleSearch">Find a module</label><input class="module-search" id="moduleSearch" type="search" placeholder="Search AfriChat, AfriLearn, AfriNet…" autocomplete="off"><div class="module-grid all-module-grid" id="allModuleGrid"></div><p class="search-empty" id="searchEmpty" hidden>No modules match that search.</p></section>
+
+      <footer class="app-footer"><span class="footer-brand">Afri<span>Tech</span></span><span>ONE AFRICA · ENDLESS POSSIBILITIES</span><span>Build 006 · Local-first · Offline · P2P · No Supabase · Not audited</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- order: P2P core -> local identity -> app shell -> chat -> contacts -->
+  <script src="africhat/africhat-p2p.js"></script>
+  <script src="afriid-local.js"></script>
+  <script src="app.js"></script>
+  <script src="africhat/africhat-messaging.js"></script>
+  <script src="africhat/vendor/qrcode-generator-1.4.4.js"></script>
+  <script src="africhat/vendor/qrcode-generator-utf8-1.4.4.js"></script>
+  <script src="africhat/vendor/jsqr-1.4.0.js"></script>
+  <script src="africhat/africhat-contacts.js"></script>
+</body>
+</html>
