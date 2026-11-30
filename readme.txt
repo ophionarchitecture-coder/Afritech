@@ -1,4 +1,4 @@
-AFRITECH - BUILD 006  ·  LOCAL-FIRST · OFFLINE · PEER-TO-PEER · NO SUPABASE
+AFRITECH - BUILD 007  ·  LOCAL-FIRST · OFFLINE · PEER-TO-PEER · NO SUPABASE
 
 WHAT THIS IS
 AfriTech — "One Africa. Endless Possibilities." A local-first, installable PWA prototype of an African digital ecosystem.
@@ -32,7 +32,9 @@ PEER-TO-PEER + OFFLINE CORE (window.AfriChatP2P)
 - OUTBOX: stable client id; at-least-once + receiver dedup => effectively-once; retry + exponential backoff; delivery states; crash recovery.
 - END-TO-END ENCRYPTION: Web Crypto only; ECDH P-256 -> AES-GCM-256; 12-byte IV; 128-bit tag; AAD binds context; private non-extractable; plaintext never sent; tamper/wrong-key/AAD rejected. Unit-tested.
 - WEBRTC: RTCDataChannel; ordered; same-device + same-LAN with NO internet; internet P2P via STUN; symmetric NATs may need TURN (ciphertext relay; not message storage; needs infrastructure).
-- SIGNALING WITHOUT A SERVER: BroadcastChannel (same device) + manual/QR copy-paste offer/answer. No trusted third party in pure-P2P mode.
+- SHORT CODE instead of huge invite: window.AfriChatP2P.connectShortCode({wsUrl, code, initiator}) + makeShortCode(). Minimal WebSocket relay at /signal (signaling.js). Relay stores nothing, reads nothing, max 2 peers, TTL, not message storage, not Supabase, not mesh, not TURN. Messages stay P2P + E2E. Needs reachable relay + connectivity. NOT offline; NOT a guarantee. Manual/QR still available.
+- HONEST: a web browser CANNOT do Wi-Fi Direct, BLE advertising, Android Nearby, or background P2P. Long WebRTC invites are inherent to web; short-code needs a relay. TRUE Wi-Fi Direct + BLE + native mesh needs a native app (android/ skeleton, not built/tested).
+- SIGNALING: BroadcastChannel (same device) + manual/QR copy-paste offer/answer (offline; no server) + OPTIONAL minimal short-code relay.
 - BASIC MESH: gossip-forward unseen ciphertext; dedup; TTL; store-and-forward; re-sync on (re)connect; relays can't read content.
 - GRACEFUL DEGRADATION + OPTIONAL your-own fallback; fully offline when neither peer nor any other source is reachable.
 
@@ -44,7 +46,7 @@ HONEST LIMITS (NOT "all fixed"; NOT production mesh; NOT audited)
 - NOT independently audited; NOT proven by a live two-device browser test in this environment; newly written + unit-tested only. Do not claim E2E beyond the P2P path. Keep honest labeling.
 
 SERVER
-- Minimal hardened static allowlist; no DB; no accounts; no secrets; no server message storage; no signaling; no Supabase. 404 otherwise. X-Content-Type-Options, Referrer-Policy, X-Frame-Options, no X-Powered-By. Deploy over HTTPS; don't use a generic static server from a directory with private data. AfriTech works once app shell is loaded + peers connected; nothing requires Supabase.
+- Minimal hardened static allowlist; no DB; no accounts; no secrets; no server message storage; no Supabase; plus OPTIONAL minimal WebSocket /signal short-code rendezvous (in-memory, no storage, opaque, not message storage, not mesh, not TURN, max 2 peers, TTL, NOT offline). 404 otherwise. X-Content-Type-Options, Referrer-Policy, X-Frame-Options, no X-Powered-By. Deploy over HTTPS; don't use a generic static server from a directory with private data. AfriTech works once app shell is loaded + peers connected; nothing requires Supabase.
 
 PWA
 - Installable; offline app shell cached (versioned explicit list; NOT authenticated/API; local-first data separate); reduced-motion; dark/light/soft. HTTPS for install + service worker; localhost ok. No CDN. System fonts.

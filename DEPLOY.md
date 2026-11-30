@@ -28,7 +28,7 @@ Nothing external. No publishable/secret key. No `supabase-config`. No DB env. Af
 
 My `service-worker.js` uses `skipWaiting` + `clients.claim`, removes old caches, and now uses **network-first + cache fallback** for app shell + pages, so online users pick up redeploys; offline still works. For guaranteed updates on tricky clients:
 
-- **Bump `CACHE_NAME`** in `service-worker.js` each release (e.g. `afritech-shell-v4 → v5`), commit + push.
+- **Bump `CACHE_NAME`** in `service-worker.js` each release (e.g. `afritech-shell-vN → vN+1`), commit + push.
 - Or rely on network-first + `register(...).then(r => r.update())`. Reload once after a redeploy.
 - Keep `service-worker.js` itself **byte-changing** on updates if you want browsers to re-install it; network-first reduces stale shell risk.
 - **User data + identity keys are unaffected by redeploy**; no migration; no global registry. No key backup.

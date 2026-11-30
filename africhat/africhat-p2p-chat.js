@@ -162,6 +162,27 @@
   $("createInvite").addEventListener("click", () => createInvite().catch(e => setStatus(e.message)));
   $("acceptInvite").addEventListener("click", () => { const b = $("inSignal").value.trim(); if (b) acceptInvite(b).catch(e => setStatus(e.message)); });
   $("acceptAnswer").addEventListener("click", () => { const b = $("inSignal").value.trim(); if (b) acceptAnswer(b).catch(e => setStatus(e.message)); });
+  /* short-code rendezvous (optional relay; NOT offline; NOT Wi-Fi Direct/BLE) */
+  function relayUrl() {
+    const v = ($("relayUrl").value || "").trim(); if (v) return v;
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    return proto + "://" + location.host + "/signal";
+  }
+  async function shortCode(initiator) {
+    if (!P.hasRTC) { setStatus("No WebRTC in this browser."); return; }
+    const code = initiator ? P.makeShortCode(6) : ($("shortCode").value || "").trim().toUpperCase();
+    if (!code) { setStatus("Enter the short code."); return; }
+    $("shortCode").value = code;
+    try {
+      const res = await P.connectShortCode({ wsUrl: relayUrl(), code, initiator, pub: identity.publicKeyJwk, iceServers: [] });
+      peer = res.peer; iAmInviter = initiator; wirePeer(peer);
+      if (res.peerPub) res.peerPub.then(pub => { peerPublicJwk = pub; deriveShared(); });
+      setStatus((initiator ? "Created short code " + code + ". Share it; " : "Joining " + code + "; ") + "waiting for peer over relay… (not offline; not Wi-Fi Direct/BLE)");
+    } catch (e) { setStatus("Short-code connect failed: " + e.message + " (relay reachable? short code match?)"); }
+  }
+  $("shortInvite").addEventListener("click", () => shortCode(true));
+  $("shortJoin").addEventListener("click", () => shortCode(false));
+
   $("pasteIn").addEventListener("click", () => {
     const b = $("inSignal").value.trim(); if (!b) return;
     let sig; try { sig = P.parseManualSignalBlob(b); } catch (e) { setStatus("Not a valid signal blob."); return; }

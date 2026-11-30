@@ -328,6 +328,40 @@
     return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   }
 
+  // Unambiguous short code for rendezvous (no ambiguous chars). Requires a reachable relay.
+  function makeShortCode(len) { const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const n = len || 6; const r = randomBytes(n); let s = ""; for (let i = 0; i < n; i++) s += alphabet[r[i] % alphabet.length]; return s; }
+
+  /* ---------------- short-code signaling relay (optional) ----------------
+     Needs a REACHABLE relay (e.g. this server's /signal WebSocket). The relay
+     forwards OPAQUE signaling only; messages stay P2P + end-to-end encrypted;
+     relay isn't message storage; not offline; not mesh; not Supabase; not TURN.
+     Falls back to manual/QR when no relay. `iceServers: []` => host-only (LAN).
+     -------------------------------------------------------------------- */
+  async function connectShortCode(opts) {
+    opts = opts || {};
+    const wsUrl = opts.wsUrl, code = String(opts.code || "").toUpperCase();
+    const initiator = !!opts.initiator;
+    if (!wsUrl || !code) throw new Error("connectShortCode needs wsUrl + short code");
+    if (typeof global.WebSocket !== "function") throw new Error("WebSocket not available");
+    const peer = createPeer({ initiator: initiator, iceServers: opts.iceServers });
+    const sep = wsUrl.indexOf("?") >= 0 ? "&" : "?";
+    const ws = new global.WebSocket(wsUrl + sep + "code=" + encodeURIComponent(code));
+    const opened = new Promise((resolve, reject) => { ws.onopen = () => resolve(); ws.onerror = () => reject(new Error("signaling connection failed")); });
+    // E2E KEY EXCHANGE over the relay (relay forwards opaque; can't read; key verified out-of-band via safety number).
+    let resolvePeerPub; const peerPub = new Promise(r => { resolvePeerPub = r; });
+    ws.onmessage = async (ev) => {
+      let msg; try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : ""); } catch (e) { return; }
+      if (!msg) return;
+      if (msg.__p2p_pub) { resolvePeerPub(msg.__p2p_pub); return; }
+      if (initiator) { if (msg.type === "answer") { try { await peer.acceptAnswer(msg); } catch (e) { /* */ } } }
+      else if (msg.type === "offer") { try { const answer = await peer.acceptOffer(msg); ws.send(JSON.stringify(answer)); } catch (e) { /* */ } }
+    };
+    await opened;
+    if (opts.pub) { try { ws.send(JSON.stringify({ __p2p_pub: opts.pub })); } catch (e) { /* */ } }
+    if (initiator) { const offer = await peer.createOffer(); ws.send(JSON.stringify(offer)); }
+    return { peer: peer, ws: ws, code: code, peerPub: peerPub };
+  }
+
   /* ----------------------- manual / QR signaling ----------------------- */
 
   function manualSignalBlob(x) { return b64encode(utf8(JSON.stringify(x))); }
@@ -545,7 +579,7 @@
     createOutbox, memoryAdapter,
     generateIdentity, exportPublicKeyJwk, exportPrivateKeyJwk, rebuildIdentity, importPublicKeyJwk, deriveSharedKey, encrypt, decrypt, seal, open, sha256Hex, safetyNumber,
     b64encode, b64decode,
-    manualSignalBlob, parseManualSignalBlob, contactCardV2,
+    manualSignalBlob, parseManualSignalBlob, contactCardV2, makeShortCode, connectShortCode,
     hasRTC, createPeer, createBroadcastSignaler,
     createMemoryStore, createLocalStore, createMesh
   };

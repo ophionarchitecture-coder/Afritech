@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "afritech-shell-v5";
+const CACHE_NAME = "afritech-shell-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

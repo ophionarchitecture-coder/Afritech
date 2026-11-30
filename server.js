@@ -65,5 +65,8 @@ app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Not found.' });
 });
 
+// Minimal short-code SIGNALING relay (WebSocket /signal). Stores nothing; relays opaque signaling; not message storage; not Supabase; not mesh.
+try { require('./signaling.js').attachSignaling(server, { path: '/signal', maxPeers: 2, ttlMs: 5 * 60 * 1000 }); } catch (e) { console.warn('signaling relay not attached', e.message); }
+
 const port = Number(process.env.PORT) || 3000;
 server.listen(port, () => console.log(`AfriTech live on http://localhost:${port}`));

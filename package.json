@@ -1,6 +1,6 @@
 {
   "name": "afritech",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "AfriTech — One Africa. Endless Possibilities. Local-first + peer-to-peer African digital ecosystem prototype (AfriID + AfriChat).",
   "license": "UNLICENSED",
@@ -13,6 +13,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "ws": "^8.23.1"
   }
 }

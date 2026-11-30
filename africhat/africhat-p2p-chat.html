@@ -67,6 +67,19 @@
     </fieldset>
 
     <fieldset>
+      <legend>2b) Short code (simpler than huge invite; needs relay)</legend>
+      <p class="honest">No long copy-paste. Uses a <b>minimal rendezvous relay</b> (no message storage, no Supabase, not mesh, not TURN). <b>Not offline; not Wi-Fi Direct/BLE.</b> Both peers pick the same short code. Still verify safety number. Default relay = this server's <code>/signal</code> (not available on plain static hosting).</p>
+      <label>Relay WebSocket URL (e.g. <code>wss://host/signal</code>):</label>
+      <input id="relayUrl" placeholder="wss://host/signal" autocomplete="off">
+      <label>Short code:</label>
+      <input id="shortCode" placeholder="e.g. K7Q9FM" autocomplete="off" maxlength="16" style="text-transform:uppercase">
+      <div class="row">
+        <button id="shortInvite" type="button">Create short code + connect (inviter)</button>
+        <button id="shortJoin" type="button">Join with short code</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
       <legend>3) Chat</legend>
       <div id="messages" aria-live="polite"></div>
       <form id="composer" class="row">
