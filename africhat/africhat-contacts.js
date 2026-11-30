@@ -200,7 +200,9 @@
 
     contacts.sort((a, b) => a.displayName.localeCompare(b.displayName));
     for (const contact of contacts) {
-      const item = document.createElement("div");
+      // Clickable saved contact -> start a conversation. NOTE: saved contact != live P2P connection.
+      const item = document.createElement("button");
+      item.type = "button";
       item.className = "afc-saved-contact";
       const name = document.createElement("strong");
       name.textContent = contact.displayName;
@@ -208,7 +210,14 @@
       handle.textContent = `@${contact.username}`;
       const id = document.createElement("small");
       id.textContent = `AfriTech ID: ${contact.id}`;
-      item.append(name, handle, id);
+      const action = document.createElement("span");
+      action.className = "chat-user-action";
+      action.textContent = "Chat →";
+      item.append(name, handle, id, action);
+      item.addEventListener("click", () => {
+        document.dispatchEvent(new CustomEvent("africhat:startconversation", { detail: contact }));
+        try { el.dialog?.close(); } catch (e) { /* */ }
+      });
       el.contacts.appendChild(item);
     }
   }

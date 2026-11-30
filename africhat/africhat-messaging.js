@@ -86,6 +86,21 @@
     for (const id of ids) { const b = document.createElement("button"); b.type = "button"; b.className = "chat-user-result"; b.textContent = id; b.addEventListener("click", () => openConversation(id)); el.results.appendChild(b); }
   });
 
+  /* saved contact click -> start a local conversation (NOT a live P2P connection) */
+  document.addEventListener("africhat:startconversation", async e => {
+    const contact = e.detail; if (!contact || !contact.id) return;
+    const selfId = window.afritechContactIdentity?.id || "local";
+    const pair = [selfId, contact.id].sort();
+    const cid = "direct:" + pair.join(":");
+    activeConversation = cid;
+    el.title.textContent = contact.displayName || contact.username || "Conversation";
+    el.subtitle.textContent = (contact.username ? `@${contact.username} · ` : "") + "saved contact · connect P2P to deliver";
+    el.input.disabled = false; el.send.disabled = false;
+    el.hint.textContent = "Local conversation. To DELIVER peer-to-peer, connect P2P (safety number) in standalone P2P chat.";
+    document.querySelectorAll(".afc-conversation").forEach(b => b.classList.toggle("selected", b.dataset.id === cid));
+    await renderMessages(cid); await renderConversationList();
+  });
+
   /* refresh on identity + connection changes */
   window.addEventListener("online", networkStatus); window.addEventListener("offline", networkStatus);
   document.addEventListener("afritech:contactidentity", () => { el.badge.textContent = window.afritechContactIdentity ? "LOCAL ID" : "LOCAL"; });
