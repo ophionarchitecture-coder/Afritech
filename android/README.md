@@ -51,3 +51,13 @@ to relay and (if keyed) decrypt the same ciphertext.
 A working native Android mesh is a **separate app + significant engineering**,
 not a flag in this web prototype. This folder is a **design note, not code that
 runs**. Build + test on real devices before claiming anything.
+
+## SKELETON FILES NOW PRESENT (NOT built/tested)
+
+settings.gradle.kts, build.gradle.kts, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/afritech/MainActivity.kt, Crypto.kt, Mesh.kt. Nothing compiles/runs here; deps/versions are TODOs; referenced resources are not all created; hardware permissions + runtime consent + actual transports NOT implemented.
+
+## Capacitor reuse path
+See ../CAPACITOR.md + ../capacitor.config.json (web reuse + native mesh plugin). Not built/tested.
+
+## Version
+versionName/versionCode aligned to app 0.7.0 / build 007. Not claiming a working native app.

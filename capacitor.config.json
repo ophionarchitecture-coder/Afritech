@@ -1,0 +1,7 @@
+{
+  "appId": "com.afritech",
+  "appName": "AfriTech",
+  "webDir": "_site",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}
