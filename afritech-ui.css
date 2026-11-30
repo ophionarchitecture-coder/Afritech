@@ -186,3 +186,22 @@ body[data-theme="soft"] { --focus-ring: rgba(120,110,160,.4); }
   #allModuleGrid .module-card { padding: 13px; }
 }
 
+
+
+/* ===================== BACKGROUND IMAGE (user-supplied) =====================
+   Fixed full-screen photo + overlay for readability; panels stay opaque.
+   Relative URL works on localhost, Render, subpath (/Afritech/), Capacitor.
+   NOT visually verified in this environment. */
+body {
+  background-color: var(--bg, #080811);
+  background-image:
+    linear-gradient(var(--app-overlay, rgba(8,8,17,.86)), var(--app-overlay, rgba(8,8,17,.92))),
+    url('assets/Gemini_Generated_Image_h67cylh67cylh67c.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+body[data-theme='light'] { --app-overlay: rgba(245,244,251,.86); }
+body[data-theme='soft']  { --app-overlay: rgba(23,24,32,.82); }
+
