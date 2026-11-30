@@ -1,11 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "afritech-shell-v6";
+const CACHE_NAME = "afritech-shell-v7";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./style.css",
+  "./afritech-ui.css",
   "./app.js",
   "./afriid-local.js",
   "./africhat/africhat-messaging.css",

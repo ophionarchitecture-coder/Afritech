@@ -26,6 +26,7 @@ const publicFiles = new Map([
   ['/index.html', 'index.html'],
   ['/manifest.json', 'manifest.json'],
   ['/style.css', 'style.css'],
+  ['/afritech-ui.css', 'afritech-ui.css'],
   ['/app.js', 'app.js'],
   ['/afriid-local.js', 'afriid-local.js'],
   ['/service-worker.js', 'service-worker.js'],

@@ -40,7 +40,7 @@ jobs:
       - name: Stage app shell (allowlist -> _site)
         run: |
           mkdir -p _site/africhat/vendor _site/assets
-          cp index.html manifest.json style.css app.js afriid-local.js service-worker.js sw.js _site/
+          cp index.html manifest.json style.css afritech-ui.css app.js afriid-local.js service-worker.js sw.js _site/
           cp -r assets/* _site/assets/
           cp africhat/africhat-messaging.js africhat/africhat-messaging.css africhat/africhat-p2p.js africhat/africhat-p2p-chat.html africhat/africhat-p2p-chat.js africhat/africhat-contacts.js _site/africhat/
           cp africhat/vendor/*.js africhat/vendor/*.txt _site/africhat/vendor/
