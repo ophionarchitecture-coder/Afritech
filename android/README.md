@@ -1,6 +1,18 @@
-# Android native mesh — HONEST SKELETON (NOT BUILT / NOT TESTED)
+# Android native mesh — buildable skeleton (mesh NOT functional)
 
-**Status: not implemented, not compiled, not tested.** Nothing here claims to work.
+**Status (verified 2026-11-30): the app module compiles, installs and launches, but the mesh does not work yet.**
+
+- `gradlew.bat assembleDebug` → **BUILD SUCCESSFUL**
+  (Gradle 9.9.3, AGP 9.5.3 with built-in Kotlin, compileSdk/targetSdk 37,
+  JDK 25 from Android Studio JBR, SDK platform `android-37.0`,
+  build-tools 36.0.0).
+- `app-debug.apk` **installed and launched** on a TECNO LE6 (Android 11 / API 30):
+  process stays alive, `mResumedActivity` is `com.afritech/.MainActivity`,
+  no `FATAL EXCEPTION`, empty crash buffer.
+- The app currently shows a blank activity and requests runtime permissions.
+  `NativeMesh.send()` is still a TODO, so **no message is exchanged**;
+  Wi-Fi Direct / BLE discovery calls are real framework calls but unverified
+  end-to-end. Do not call this a working mesh.
 
 The web app (`window.AfriChatP2P` + standalone `africhat-p2p-chat.html`) provides
 **local-first + offline + WebRTC peer-to-peer + end-to-end encryption + basic
@@ -46,15 +58,43 @@ Reuse `africhat-p2p.js` semantics: `canonical`, message envelope
 stable `id`, `created_at`, ECDH P-256 + AES-GCM-256. A native node should be able
 to relay and (if keyed) decrypt the same ciphertext.
 
+## Build (verified on this machine)
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+cd android
+.\gradlew.bat assembleDebug
+# APK: app\build\outputs\apk\debug\app-debug.apk
+adb -s <serial> install -r app\build\outputs\apk\debug\app-debug.apk
+adb -s <serial> shell am start -n com.afritech/.MainActivity
+```
+
+`local.properties` (gitignored) points at
+`C:\Users\HomePC\AppData\Local\Android\Sdk`. `gradle.properties` points Gradle
+at Android Studio's bundled JDK, so no separate JDK install is required.
+AGP 9.x compiles Kotlin itself; there is no separate Kotlin plugin.
+
+## What is still missing (the actual mesh)
+
+The Kotlin files are **skeletons**: discovery objects are created and permission
+flows run, but sockets/GATT writes, chunking, retransmission, dedup, TTL,
+store-and-forward, re-sync, multi-hop routing and the E2E seal/open bridge are
+not implemented. Treat this as a starting point, not a product.
+
 ## Bottom line
 
-A working native Android mesh is a **separate app + significant engineering**,
-not a flag in this web prototype. This folder is a **design note, not code that
-runs**. Build + test on real devices before claiming anything.
+The Android module now **builds and runs**; the native mesh is still
+**unimplemented and untested**. A working offline mesh remains a separate
+engineering effort, not a flag in this prototype.
 
-## SKELETON FILES NOW PRESENT (NOT built/tested)
+## Files present
 
-settings.gradle.kts, build.gradle.kts, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/afritech/MainActivity.kt, Crypto.kt, Mesh.kt. Nothing compiles/runs here; deps/versions are TODOs; referenced resources are not all created; hardware permissions + runtime consent + actual transports NOT implemented.
+`settings.gradle.kts`, `build.gradle.kts`, `app/build.gradle.kts`,
+`gradle.properties`, Gradle 9.9.3 wrapper (`gradlew`, `gradlew.bat`,
+`gradle/wrapper/*`), `app/src/main/AndroidManifest.xml`,
+`app/src/main/java/com/afritech/{MainActivity,Mesh,MeshBridge,Crypto}.kt`.
+`MainActivity` has no UI layout yet; `Mesh.send()` and the crypto interop are
+TODOs.
 
 ## Capacitor reuse path
 See ../CAPACITOR.md + ../capacitor.config.json (web reuse + native mesh plugin). Not built/tested.

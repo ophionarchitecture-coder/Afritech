@@ -1,27 +1,31 @@
-// NOT BUILT / NOT TESTED.
-plugins { id("com.android.application"); kotlin("android") }
+// App module. AGP 9.x compiles Kotlin without a separate Kotlin plugin.
+plugins { id("com.android.application") }
 
 android {
     namespace = "com.afritech"
-    compileSdk = 34
+    // Installed platform is Android 17 (API 37.0). targetSdk defaults to
+    // compileSdk in AGP 9, but we set it explicitly for clarity.
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.afritech"
         minSdk = 26            // Wi-Fi Direct + BLE need care across versions
-        targetSdk = 34
+        targetSdk = 37
         versionCode = 7        // keep in sync with package.json version
         versionName = "0.7.0"
     }
-    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+        }
+    }
 }
 
 dependencies {
-    // Fill exact versions + verify; offline no resolution here.
-    // implementation("androidx.core:core-ktx:...")
-    // implementation("androidx.appcompat:appcompat:...")
-    // implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:...")
-    // Mesh transports: Wi-Fi Direct (android.net.wifi.p2p) + BLE (android.bluetooth.le); optionally Google Nearby.
-    // implementation("com.google.android.gms:play-services-nearby:...")
-    // Persistence: androidx.room (offline-first); Crypto: Android Keystore (no cloud).
-    // NOTE: pure-web reuse path = Capacitor (see ../CAPACITOR.md) instead of native Kotlin.
+    // Intentionally dependency-free skeleton: the offline P2P transport uses
+    // framework APIs only (android.net.wifi.p2p + android.bluetooth.le).
+    // Add androidx / play-services-nearby only when the feature is implemented.
 }
