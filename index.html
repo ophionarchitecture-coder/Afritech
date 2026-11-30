@@ -80,7 +80,8 @@
             <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR AFRICAN DIGITAL SPACE</span>
             <h1>One Africa.<br><span>Endless possibilities.</span></h1>
             <p>Connect, learn, create, and move forward — local-first, offline + peer-to-peer, no central server.</p>
-            <div class="welcome-actions"><button class="btn btn-primary" data-page="afriid">Set up AfriID <span>→</span></button><button class="btn btn-quiet" data-page="africhat">Explore AfriChat</button></div>
+            <div class="welcome-actions"><button class="btn btn-primary" id="homeAfriIdCta" data-page="afriid">Set up AfriID <span>→</span></button><button class="btn btn-quiet" data-page="africhat">Explore AfriChat</button></div>
+            <div class="home-user-card" id="homeUserCard" hidden></div>
           </div>
           <div class="africa-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="africa-symbol">✦</div><div class="art-caption">BUILT FOR AFRICA<br><b>BUILT FOR EVERYONE</b></div><span class="spark s1">✦</span><span class="spark s2">·</span><span class="spark s3">✧</span></div>
         </div>
@@ -91,7 +92,7 @@
           <button class="quick-card" data-page="afri-ai"><span class="tile-icon violet">✧</span><span class="card-arrow">↗</span><strong>AfriAI</strong><small>Explore ideas and solve problems.</small><span class="mini-status">Coming soon</span></button>
           <button class="quick-card" data-page="afrinet"><span class="tile-icon green">⌁</span><span class="card-arrow">↗</span><strong>AfriNet</strong><small>Local and offline connectivity.</small><span class="mini-status">Coming soon</span></button>
         </div>
-        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">MADE FOR YOUR EVERYDAY</span><h2>Explore AfriTech</h2></div><button class="text-button" data-page="all-modules">View all modules →</button></div>
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">MADE FOR YOUR EVERYDAY</span><h2>Explore AfriTech</h2></div><span class="subtle">A real app, not a catalog of unbuilt modules</span></div>
         <div class="module-grid" id="moduleGrid"></div>
         <div class="bottom-note"><span class="status-dot"></span><span>Local-first + offline + peer-to-peer. AfriID + AfriChat are working prototypes; other AfriTech features remain previews until built and tested. No Supabase, no central server, not audited.</span></div>
       </section>
@@ -170,6 +171,9 @@
         <div class="feature-strip"><div><span class="tile-icon purple">◌</span><strong>Direct conversations</strong><small>Local-first, end-to-end encrypted P2P.</small></div><div><span class="tile-icon gold">↔</span><strong>Offline outbox</strong><small>Queued on this device until reconnected.</small></div><div><span class="tile-icon green">⌁</span><strong>Mesh honesty</strong><small>Basic relay; not guaranteed multi-hop; native mesh separate.</small></div></div>
       </section>
 
+      <!-- NOTIFICATIONS (local web notifications; not server push) -->
+      <section class="page" id="page-notifications" data-title="Notifications"><div class="page-intro"><span class="eyebrow">STAY IN THE LOOP</span><h1>Notifications<span class="title-period">.</span></h1><p>Enable on-device notifications. <b>Web local notifications; not server push</b> (push-to-closed-app would need a push server + VAPID; not built). Requires secure context + permission.</p></div><div class="panel" style="max-width:560px;padding:20px"><p id="notifStatus" class="form-footnote" role="status" aria-live="polite"></p><div class="row"><button class="btn btn-primary" id="notifEnable" type="button">Enable notifications</button><button class="btn btn-quiet" id="notifTest" type="button">Send test</button></div></div></section>
+
       <!-- COMING -->
       <section class="page" id="page-coming" data-title="Coming Soon"><div class="coming-wrap"><div class="coming-orb"><span>✦</span></div><span class="eyebrow">PART OF THE AFRITECH ECOSYSTEM</span><h1 id="comingTitle">Something good is coming.</h1><p id="comingDescription">We're building this carefully, one useful feature at a time.</p><div class="coming-badge"><span class="status-dot"></span> COMING SOON</div><button class="btn btn-primary" data-page="home">Back to home <span>→</span></button><p class="honesty-note">This module is not functional yet.</p></div></section>
 
@@ -179,8 +183,7 @@
       <!-- SECURITY -->
       <section class="page" id="page-security" data-title="Security & Privacy"><div class="page-intro"><span class="eyebrow">TRUST IS THE FOUNDATION</span><h1>Security & Privacy<span class="title-period">.</span></h1><p>Local-first + offline + peer-to-peer. No Supabase, no central server. Identity-document verification and other account features are not active. <b>Not independently audited.</b></p></div><div class="security-grid"><div class="panel security-card"><span class="tile-icon gold">⬡</span><h2>Identity & access</h2><p>AfriID is a per-device cryptographic key + profile. No email/password/SMS/Supabase. No global uniqueness or legal verification. No server session.</p><span class="mini-status">Local identity</span></div><div class="panel security-card"><span class="tile-icon purple">▣</span><h2>Data protection</h2><p>Everything stays on this device. No government ID, payment, or passport. Private key in on-device storage; protect the device. No cloud sync.</p><span class="mini-status">On-device</span></div><div class="panel security-card"><span class="tile-icon green">◈</span><h2>Safe messaging</h2><p>AfriChat local-first + P2P; end-to-end encrypted when peer-to-peer. Not audited; verify safety numbers; no guaranteed delivery.</p><span class="mini-status">E2E P2P</span></div><div class="panel security-card"><span class="tile-icon violet">✓</span><h2>Verification</h2><p>No email/identity verification. Peer identity verified out-of-band via shared key + safety number. Scanned QR ≠ verified identity.</p><span class="mini-status">Out-of-band</span></div></div><div class="security-warning">Use a secure device + browser. No recovery unless you back up your own keys. Never enter passport, national-ID, or payment details. Not audited.</div></section>
 
-      <!-- ALL MODULES -->
-      <section class="page" id="page-all-modules" data-title="All modules"><div class="page-intro"><span class="eyebrow">THE BIGGER PICTURE</span><h1>One ecosystem<span class="title-period">.</span></h1><p>Available modules open; others are marked Coming Soon.</p></div><label class="module-search-label" for="moduleSearch">Find a module</label><input class="module-search" id="moduleSearch" type="search" placeholder="Search AfriChat, AfriLearn, AfriNet…" autocomplete="off"><div class="module-grid all-module-grid" id="allModuleGrid"></div><p class="search-empty" id="searchEmpty" hidden>No modules match that search.</p></section>
+      <!-- (Removed "View all modules": a real app doesn't list every unbuilt preview.) -->
 
       <footer class="app-footer"><span class="footer-brand">Afri<span>Tech</span></span><span>ONE AFRICA · ENDLESS POSSIBILITIES</span><span>Build 007 · Local-first · Offline · P2P · No Supabase · Not audited</span></footer>
     </main>
@@ -190,6 +193,7 @@
   <!-- order: P2P core -> local identity -> app shell -> chat -> contacts -->
   <script src="africhat/africhat-p2p.js"></script>
   <script src="afriid-local.js"></script>
+  <script src="afritech-notifications.js"></script>
   <script src="app.js"></script>
   <script src="africhat/africhat-messaging.js"></script>
   <script src="africhat/vendor/qrcode-generator-1.4.4.js"></script>

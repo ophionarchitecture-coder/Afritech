@@ -29,6 +29,7 @@ const publicFiles = new Map([
   ['/afritech-ui.css', 'afritech-ui.css'],
   ['/app.js', 'app.js'],
   ['/afriid-local.js', 'afriid-local.js'],
+  ['/afritech-notifications.js', 'afritech-notifications.js'],
   ['/service-worker.js', 'service-worker.js'],
   ['/sw.js', 'sw.js'],
   ['/africhat/africhat-messaging.js', path.join('africhat', 'africhat-messaging.js')],
@@ -41,6 +42,7 @@ const publicFiles = new Map([
   ['/africhat/vendor/qrcode-generator-utf8-1.4.4.js', path.join('africhat', 'vendor', 'qrcode-generator-utf8-1.4.4.js')],
   ['/africhat/vendor/jsqr-1.4.0.js', path.join('africhat', 'vendor', 'jsqr-1.4.0.js')],
   ['/assets/afritech-logo.png', path.join('assets', 'afritech-logo.png')],
+  ['/assets/Gemini_Generated_Image_h67cylh67cylh67c.jpg', path.join('assets', 'Gemini_Generated_Image_h67cylh67cylh67c.jpg')],
   ['/assets/icons/afritech-192.png', path.join('assets', 'icons', 'afritech-192.png')],
   ['/assets/icons/afritech-512.png', path.join('assets', 'icons', 'afritech-512.png')]
 ]);

@@ -101,11 +101,14 @@ function makeModuleCard(module) {
   return button;
 }
 function renderModules() {
-  const homeGrid = getElement("moduleGrid"), allGrid = getElement("allModuleGrid");
-  if (!homeGrid || !allGrid) return;
-  const homeFrag = document.createDocumentFragment(), allFrag = document.createDocumentFragment();
-  modules.forEach(m => { homeFrag.appendChild(makeModuleCard(m)); allFrag.appendChild(makeModuleCard(m)); });
-  homeGrid.replaceChildren(homeFrag); allGrid.replaceChildren(allFrag);
+  // Real-app: NOT a dump of every module / coming-soon. Home shows a small set of
+  // working/featured modules only. (No "View all modules" list.)
+  const homeGrid = getElement("moduleGrid");
+  if (!homeGrid) return;
+  const featured = modules.filter(m => m.ready).slice(0, 6);
+  const frag = document.createDocumentFragment();
+  featured.forEach(m => frag.appendChild(makeModuleCard(m)));
+  homeGrid.replaceChildren(frag);
 }
 renderModules();
 
@@ -175,6 +178,7 @@ function contactIdentityFrom(profile, idPub) {
   document.dispatchEvent(new CustomEvent("afritech:contactidentity", { detail: identity }));
   // Backwards-compatible alias for any P2P consumer; NOT a server session.
   window.afritechP2PIdentity = identity;
+  renderHomeUser();
   return identity;
 }
 
@@ -194,7 +198,7 @@ function setSignedInDisplay(identity, profile) {
 }
 
 function setSignedOutDisplay() {
-  window.afritechContactIdentity = null; document.dispatchEvent(new CustomEvent("afritech:contactidentity", { detail: null }));
+  window.afritechContactIdentity = null; document.dispatchEvent(new CustomEvent("afritech:contactidentity", { detail: null })); renderHomeUser();
   setText($(".profile-name"), "Guest user"); setText(getElement("topWelcomeName"), "Guest"); setText($(".topbar .avatar"), "A");
   setHidden(registrationForm, false); setHidden(getElement("signedInPanel"), true); setHidden(profileEditForm, true);
   setAccountServiceStatus("ready", "AfriID local", "No account service Â· works offline");
@@ -301,3 +305,51 @@ loadLocalIdentity();
 document.documentElement.classList.add("afritech-ready");
 document.dispatchEvent(new CustomEvent("afritech:ready", { detail: { modules: modules.length, currentPage, localFirst: true } }));
 console.info("%cAfriTech initialized (local-first, no Supabase)", "font-weight: bold; color: #d6a84b; font-size: 14px;");
+
+
+/* ===================== NOTIFICATIONS ===================== */
+(function () {
+  const N = () => window.AfriTechNotify;
+  function notifStatus() { const el = getElement('notifStatus'); if (!el) return; const s = N()?.permission?.() || 'unsupported'; el.textContent = N()?.supported?.() ? ('Notification permission: ' + s + '. Not server push.') : 'Notifications unsupported here (need secure context).'; }
+  getElement('notifEnable')?.addEventListener('click', async () => { await N()?.requestPermission?.(); notifStatus(); });
+  getElement('notifTest')?.addEventListener('click', async () => { const ok = await N()?.send?.('AfriTech', { body: 'Notifications are enabled on this device.' }); notifStatus(); if (!ok) showToast('Notification not shown.'); });
+  document.addEventListener('afritech:navigate', e => { if (e.detail?.pageId === 'notifications') notifStatus(); });
+})();
+
+
+
+/* ===================== HOME: don't re-setup; show interesting user =====================
+   If a local AfriID profile exists, hide 'Set up AfriID' + show what's yours. */
+async function renderHomeUser() {
+  const card = getElement('homeUserCard'); const cta = getElement('homeAfriIdCta');
+  if (!afriProfile) {
+    if (card) { card.hidden = true; card.replaceChildren(); }
+    if (cta) { cta.innerHTML = 'Set up AfriID <span>?</span>'; }
+    return;
+  }
+  const name = afriProfile.display_name || afriIdentity?.id || 'you';
+  const username = afriProfile.username || '';
+  if (cta) cta.innerHTML = 'Your AfriID <span>?</span>';   // NOT re-setup
+  if (!card) return;
+
+  // interesting, on-device facts (not authorization)
+  let convos = 0, msgs = 0;
+  try { const P = window.AfriChatP2P; if (P?.createLocalStore) { const s = P.createLocalStore(); const all = await s.listMessages(null); msgs = all.length; convos = new Set(all.map(m => m.conversation_id)).size; } } catch (e) { /* */ }
+  let fingerprint = '';
+  try { const P = window.AfriChatP2P; if (P && afriIdentity?.publicKeyJwk) fingerprint = (await P.sha256Hex(P.canonical(afriIdentity.publicKeyJwk))).slice(0, 16); } catch (e) { /* */ }
+
+  const initials = (name.trim().charAt(0) || 'A').toUpperCase();
+  card.replaceChildren();
+  const av = document.createElement('span'); av.className = 'avatar'; av.textContent = initials;
+  const body = document.createElement('div');
+  const h = document.createElement('strong'); h.textContent = name;
+  const sub = document.createElement('small'); sub.textContent = username ? '@' + username : 'Local AfriID · on this device';
+  body.append(h, sub);
+  const facts = document.createElement('div'); facts.className = 'home-user-facts';
+  const f1 = document.createElement('span'); f1.textContent = msgs + ' message' + (msgs === 1 ? '' : 's');
+  const f2 = document.createElement('span'); f2.textContent = convos + ' conversation' + (convos === 1 ? '' : 's');
+  const f3 = document.createElement('span'); f3.textContent = fingerprint ? 'key ' + fingerprint : 'your key';
+  facts.append(f1, f2, f3);
+  card.append(av, body, facts); card.hidden = false;
+}
+

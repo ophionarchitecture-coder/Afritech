@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "afritech-shell-v8";
+const CACHE_NAME = "afritech-shell-v9";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   "./afritech-ui.css",
   "./app.js",
   "./afriid-local.js",
+  "./afritech-notifications.js",
   "./africhat/africhat-messaging.css",
   "./africhat/africhat-messaging.js",
   "./africhat/africhat-p2p.js",
@@ -19,6 +20,7 @@ const SHELL_ASSETS = [
   "./africhat/vendor/qrcode-generator-utf8-1.4.4.js",
   "./africhat/vendor/jsqr-1.4.0.js",
   "./assets/afritech-logo.png",
+  "./assets/Gemini_Generated_Image_h67cylh67cylh67c.jpg",
   "./assets/icons/afritech-192.png",
   "./assets/icons/afritech-512.png"
 ];

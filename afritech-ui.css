@@ -205,3 +205,13 @@ body {
 body[data-theme='light'] { --app-overlay: rgba(245,244,251,.86); }
 body[data-theme='soft']  { --app-overlay: rgba(23,24,32,.82); }
 
+
+
+/* home user card (logged-in; not re-setup) */
+.home-user-card { display:flex; align-items:center; gap:12px; margin-top:16px; padding:12px 14px; border:1px solid var(--border,#2a283a); border-radius:var(--radius-lg); background:rgba(255,255,255,.04); max-width:520px; }
+.home-user-card .avatar { flex:0 0 38px; width:38px; height:38px; }
+.home-user-card strong { display:block; }
+.home-user-card small { color:var(--muted,#9a97ab); }
+.home-user-facts { margin-left:auto; display:flex; flex-direction:column; gap:3px; align-items:flex-end; font-size:11px; color:var(--muted,#9a97ab); }
+@media (max-width:560px){ .home-user-facts{ display:none; } }
+
