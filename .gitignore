@@ -18,3 +18,7 @@ android/local.properties
 
 # local device screenshots (not shipped)
 .shots/
+
+# signing (never commit keys)
+keystore.properties
+*.jks

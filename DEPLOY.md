@@ -43,3 +43,22 @@ My `service-worker.js` uses `skipWaiting` + `clients.claim`, removes old caches,
 ## Honest limits
 
 Deploying doesn't make it production-grade mesh, audited, E2E-by-default on any path, offline-across-distance, or globally-unique-identity. See `readme.txt`. Native Android mesh is a separate skeleton (`android/`), not built.
+
+
+## Multi-device updates: Render (web) + Android APK
+
+**One source of truth for versions.** Keep these in sync on every release:
+
+- `android/app/build.gradle.kts` — `versionCode` (int, **+1 every release**) + `versionName`.
+- repo-root `version.json` (also served on Render at `/version.json`) — `versionCode` + `versionName` + `apkUrl`.
+- **Bump `versionCode` AND `versionName` every release.** (Gradle also allows `-PversionCode=.. -PversionName=..` / `APP_VERSION_CODE` / `APP_VERSION_NAME`; CI does not auto-commit a bump.)
+
+**Render.** Push to `main`; Render redeploys. `server.js` serves `/version.json` with `Access-Control-Allow-Origin: *` + `no-cache`. Users' on-device data is untouched by redeploys.
+
+**Android APK — GitHub Actions.** `.github/workflows/build-apk.yml` runs on pushes to `main` (+ manual), `assembleRelease`, and publishes `AfriTech.apk` to **GitHub Releases** at a stable latest-download URL:
+
+`https://github.com/<owner>/<repo>/releases/latest/download/AfriTech.apk`
+
+**Consistent signing (no wiping data).** A keystore is **never committed**. Set repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. `keytool -genkeypair -v -keystore release.keystore -alias afritech -keyalg RSA -keysize 2048 -validity 10000`. The SAME key signs **debug + release**, so installing a **newer** APK **upgrades in place** and **preserves app data** (`africhat_vault_v1` IndexedDB: AfriID, ECDH P-256 keys, contacts, message history). **If you lose the keystore you cannot upgrade in place** (users must uninstall → data lost). Without the secrets CI builds **unsigned** (not installable). `android/keystore.properties` (gitignored) works locally. NOT verified against a live GitHub Actions run here.
+
+**Online update check (non-blocking).** `afritech-update.js` (Settings → *App updates* + More → *Check for updates*) reads the installed version from `window.NativeMesh.appVersion()` and compares it to `version.json` on Render (`/version.json`, default base `https://afritech-rcno.onrender.com`, override via `meta[name=afritech-update-url]` / `window.AFRITECH_UPDATE_URL`; `?ts=` cache-bust, `cache:no-store`, 5s timeout). **Fails silently offline / on any error.** If published `versionCode` is **strictly greater**, it shows a small banner + **Download latest APK** opening `apkUrl`. **No-op for plain web users.** Requires the Render host to allow CORS for `/version.json`. NOT verified against a live Render + device install here.

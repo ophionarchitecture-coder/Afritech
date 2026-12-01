@@ -1,0 +1,8 @@
+{
+  "versionCode": 9,
+  "versionName": "0.9.0",
+  "apkUrl": "https://github.com/ophionarchitecture-coder/Afritech/releases/latest/download/AfriTech.apk",
+  "downloadPage": "https://github.com/ophionarchitecture-coder/Afritech/releases/latest",
+  "updatedAt": "2026-12-01T00:00:00Z",
+  "notes": "Installing a newer APK upgrades in place (consistent signing); app data (AfriID, ECDH keys, contacts, message history in IndexedDB) is preserved. Keep this in sync with android/app/build.gradle.kts versionCode/versionName."
+}

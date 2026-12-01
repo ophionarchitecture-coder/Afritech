@@ -106,4 +106,34 @@ class NativeMeshBridge(private val context: Context) {
     fun log(message: String) {
         Log.i("AfriWeb", message.take(2000))
     }
+
+    /* ----------------------- version (for update check) -------------------- */
+    /** Installed version as JSON { versionCode, versionName }. No secrets. */
+    @JavascriptInterface
+    fun appVersion(): String {
+        return try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                @Suppress("DEPRECATION") info.versionCode.toLong()
+            }
+            org.json.JSONObject()
+                .put("versionCode", versionCode)
+                .put("versionName", info.versionName ?: "")
+                .toString()
+        } catch (e: Exception) {
+            org.json.JSONObject().put("versionCode", -1).put("versionName", "").toString()
+        }
+    }
+
+    @JavascriptInterface
+    fun appVersionCode(): String = try {
+        appVersion().let { org.json.JSONObject(it).optLong("versionCode", -1).toString() }
+    } catch (e: Exception) { "-1" }
+
+    @JavascriptInterface
+    fun appVersionName(): String = try {
+        org.json.JSONObject(appVersion()).optString("versionName", "")
+    } catch (e: Exception) { "" }
 }

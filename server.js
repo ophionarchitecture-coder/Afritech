@@ -32,7 +32,12 @@ const publicFiles = new Map([
   ['/afritech-notifications.js', 'afritech-notifications.js'],
   ['/service-worker.js', 'service-worker.js'],
   ['/sw.js', 'sw.js'],
+  ['/afritech-update.js', 'afritech-update.js'],
   ['/africhat/africhat-messaging.js', path.join('africhat', 'africhat-messaging.js')],
+  ['/africhat/africhat-native-mesh.js', path.join('africhat', 'africhat-native-mesh.js')],
+  ['/africhat/africhat-mobile.js', path.join('africhat', 'africhat-mobile.js')],
+  ['/africhat/africhat-vault.js', path.join('africhat', 'africhat-vault.js')],
+
   ['/africhat/africhat-messaging.css', path.join('africhat', 'africhat-messaging.css')],
   ['/africhat/africhat-p2p.js', path.join('africhat', 'africhat-p2p.js')],
   ['/africhat/africhat-p2p-chat.html', path.join('africhat', 'africhat-p2p-chat.html')],
@@ -48,6 +53,17 @@ const publicFiles = new Map([
 ]);
 
 // No caching of HTML/JS so updates are picked up; static assets handled by the service worker.
+// /version.json: public version + APK download info. CORS:* so the Android shell
+// (appassets origin) can read it. No secrets. Slightly no-cached.
+app.get('/version.json', (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.sendFile(path.join(__dirname, 'version.json'), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'not found' });
+  });
+});
+
 app.get([...publicFiles.keys()], (req, res, next) => {
   const file = publicFiles.get(req.path);
   if (!file) return next();
