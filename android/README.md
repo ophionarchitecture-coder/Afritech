@@ -1,103 +1,122 @@
-# Android native mesh — buildable skeleton (mesh NOT functional)
+# Android native mesh — transport implemented, verified over TCP
 
-**Status (verified 2026-11-30): the app module compiles, installs and launches, but the mesh does not work yet.**
+**Status (verified 2026-12-01): the transport layer works and is tested on a real
+phone against a PC peer. Wi-Fi Direct and BLE are implemented but still need a
+second physical Android device to prove end-to-end.**
 
-- `gradlew.bat assembleDebug` → **BUILD SUCCESSFUL**
-  (Gradle 9.9.3, AGP 9.5.3 with built-in Kotlin, compileSdk/targetSdk 37,
-  JDK 25 from Android Studio JBR, SDK platform `android-37.0`,
-  build-tools 36.0.0).
-- `app-debug.apk` **installed and launched** on a TECNO LE6 (Android 11 / API 30):
-  process stays alive, `mResumedActivity` is `com.afritech/.MainActivity`,
-  no `FATAL EXCEPTION`, empty crash buffer.
-- The app currently shows a blank activity and requests runtime permissions.
-  `NativeMesh.send()` is still a TODO, so **no message is exchanged**;
-  Wi-Fi Direct / BLE discovery calls are real framework calls but unverified
-  end-to-end. Do not call this a working mesh.
+Verified on a TECNO LE6 (Android 11 / API 30):
 
-The web app (`window.AfriChatP2P` + standalone `africhat-p2p-chat.html`) provides
-**local-first + offline + WebRTC peer-to-peer + end-to-end encryption + basic
-gossip mesh**, but **a web page cannot do true mobile mesh**:
+| Check | Result |
+| --- | --- |
+| `gradlew.bat assembleDebug` | **BUILD SUCCESSFUL**, no `e:` / `w:` diagnostics |
+| Install + cold launch | Success, `com.afritech/.MainActivity` resumed, no crash |
+| In-app self-test (framing, dedup, outbox, BLE chunking) | **PASS** |
+| PC peer → phone over TCP (`adb reverse`) | Frame received, decoded, shown in UI |
+| Phone → PC (store-and-forward flush on connect) | Queued frame delivered on connect |
+| Phone → PC (live send) | Delivered, `sent <id> to 1 peer(s)` |
+| Duplicate suppression | Second copy of the same id logged `DUP … dropped` |
+| Disconnect handling | `EOF` → clean close, no exception, app stayed alive |
 
-- No **BLE advertising** from a browser (Web Bluetooth can scan/connect in some
-  browsers but cannot advertise; not reliable offline mesh).
-- No **Wi-Fi Direct**, no **Android Nearby Connections**, no **background P2P**
-  when the page is closed, no native **store-and-forward** when the app isn't
-  running.
+Not yet verified: **Wi-Fi Direct group formation between two phones**, **BLE GATT
+between two phones**, multi-hop relay, and re-sync of a long offline history. Those
+require a second device and are listed as untested below.
 
-## What a real native Android mesh would require
+## What the transport does
 
-1. **Native app** (Kotlin/Java; or Flutter/React Native with native modules).
-2. **Transports:** Android **Nearby Connections API** and/or **Bluetooth LE**
-   (advertise + scan), **Wi-Fi Direct**, optionally **Wi-Fi Aware**. Offline;
-   no internet needed for direct peer links.
-3. **Discovery + pairing:** local peer discovery; secure pairing; exchange
-   public keys out-of-band (QR/NFC); **safety-number verification**.
-4. **Mesh routing:** multi-hop relay; store-and-forward; **dedup by message id**;
-   TTL; **gossip**; backpressure; retransmit; presence; **re-sync on reconnect**.
-5. **Convergence:** same **grow-only-set CRDT / event log** as web
-   (`window.AfriChatP2P.mergeMessages`); cross-platform wire format (reuse the
-   canonical form + envelope `__p2p` kinds + AAD string).
-6. **End-to-end encryption:** same primitives — **ECDH P-256 -> AES-GCM-256**,
-   AAD; key persistence in Android Keystore; **no forward secrecy in current web
-   core** (would need ratcheting); key backup/revocation. Relays carry ciphertext
-   only. Interop with web core.
-7. **Identity:** local-first keys (same `afriid-local` model); no server;
-   **no Supabase**.
-8. **Background service + persistence:** foreground service for mesh when app is
-   closed-ish; local DB (Room/SQLite); offline queue; battery + permission UX.
-9. **Permissions:** BLUETOOTH_SCAN/CONNECT/ADVERTISE, ACCESS_FINE_LOCATION,
-   NEARBY_WIFI_DEVICES; runtime consent; secure context.
-10. **Security + abuse:** participant authorization, rate limits, no anonymity
-    claims, metadata considerations, audit. Hard line: keep humans able to
-    monitor/correct/pause/stop; never hide actions or tamper with logs.
+- **Framing** (`Wire.kt`): TCP uses a 4-byte big-endian length prefix followed by a
+  UTF-8 JSON frame `{v,id,kind,payload(base64),ts}`; length is capped at 1 MiB and
+  partial reads are handled. BLE uses 6-byte chunk headers
+  (transfer id, sequence, total) with a 16-byte payload so each write fits the
+  default 23-byte MTU, and a per-device assembler rebuilds the frame.
+- **Dedup** (`MeshStore.kt`): transport ids are recorded in a bounded 500-entry
+  seen list; repeats are dropped before they reach the listener.
+- **Store-and-forward**: a frame for a peer that is not connected is persisted to
+  a per-peer outbox and flushed automatically when that peer connects (including
+  the `*` broadcast bucket). Failed writes are re-queued.
+- **Transports** (`Mesh.kt`): Wi-Fi Direct group owner runs a TCP listener on
+  port 8988 and the client connects to the group owner; a manual host:port field
+  connects to a desktop peer; BLE advertises a custom service, runs a GATT server,
+  scans, and acts as a GATT client with a serialized write queue and MTU request.
+- **Threading**: all socket writes go through a per-connection writer thread, so
+  the UI thread never touches the network (`NetworkOnMainThreadException` was hit
+  and fixed during testing).
 
-## Interop with the web core
+## Security boundary (important)
 
-Reuse `africhat-p2p.js` semantics: `canonical`, message envelope
-(`{__p2p: msg|have|want|bundle, message, hops}`), `aadFor`, `mergeMessages`,
-stable `id`, `created_at`, ECDH P-256 + AES-GCM-256. A native node should be able
-to relay and (if keyed) decrypt the same ciphertext.
+`NativeMesh` is a **dumb byte pipe**. It never derives keys, never decrypts and
+never inspects payloads. In production the `payload` must be the output of
+`AfriChatP2P.seal(...)` (WebCrypto) or `Crypto.kt`, and `MeshBridge` passes those
+opaque bytes through unchanged.
 
-## Build (verified on this machine)
+The on-device screen sends **plain text** so framing, dedup and queueing can be
+exercised without a second app. It is labelled in the UI as a transport test and
+is **not a private messenger**.
+
+## Testing it yourself
 
 ```powershell
+# build + install
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 cd android
 .\gradlew.bat assembleDebug
-# APK: app\build\outputs\apk\debug\app-debug.apk
 adb -s <serial> install -r app\build\outputs\apk\debug\app-debug.apk
 adb -s <serial> shell am start -n com.afritech/.MainActivity
+
+# PC peer on the same machine (port forward phone 127.0.0.1:8988 -> PC)
+adb -s <serial> reverse tcp:8988 tcp:8988
+node ..\tools\peer-test.js 8988
 ```
 
-`local.properties` (gitignored) points at
-`C:\Users\HomePC\AppData\Local\Android\Sdk`. `gradle.properties` points Gradle
-at Android Studio's bundled JDK, so no separate JDK install is required.
-AGP 9.x compiles Kotlin itself; there is no separate Kotlin plugin.
+Then in the app: tap **TCP** (host `127.0.0.1`, port `8988`), then **Send**.
+`adb logcat -s AfriMesh:V` shows `TX`/`RX`/`DUP` lines with frame ids and byte
+counts. `tools/peer-server.js` is an interactive version (`dup` re-sends the last
+frame to test dedup).
 
-## What is still missing (the actual mesh)
+For a two-phone test: install the same APK on both, enable Wi-Fi + Bluetooth on
+both, tap **Discover**, select the peer and **Connect**. On a Wi-Fi Direct link the
+group owner starts the listener automatically and the client dials it.
 
-The Kotlin files are **skeletons**: discovery objects are created and permission
-flows run, but sockets/GATT writes, chunking, retransmission, dedup, TTL,
-store-and-forward, re-sync, multi-hop routing and the E2E seal/open bridge are
-not implemented. Treat this as a starting point, not a product.
+## Build toolchain
+
+Gradle 9.9.3, AGP 9.5.3 with built-in Kotlin, compileSdk/targetSdk 37, minSdk 26,
+JDK 25 from Android Studio's JBR, SDK platform `android-37.0`, build-tools 36.0.0.
+`local.properties` (gitignored) points at the SDK; `gradle.properties` points
+Gradle at the bundled JDK, so no separate JDK install is required. AGP 9.x
+compiles Kotlin itself — there is no separate Kotlin plugin.
+
+## What is still missing
+
+1. **Two-device proof** for Wi-Fi Direct and BLE (implemented, unverified).
+2. **Multi-hop relay / TTL / gossip** — currently only direct links plus the
+   outbox; no forwarding between peers.
+3. **Re-sync of history** beyond the pending outbox (no want/have exchange).
+4. **Native E2E seal/open** in `Crypto.kt` matching the web wire format; today the
+   native path carries opaque bytes and the real crypto lives in the JS layer.
+5. **Background operation** (foreground service), Room/SQLite persistence and
+   battery/permission UX.
+6. **Identity + safety-number verification** UI.
 
 ## Bottom line
 
-The Android module now **builds and runs**; the native mesh is still
-**unimplemented and untested**. A working offline mesh remains a separate
-engineering effort, not a flag in this prototype.
+The transport now **sends, receives, deduplicates and queues frames on a real
+device**, verified against a PC peer. The app is a **working transport test
+harness**, not yet a private messenger and not yet a proven multi-device mesh —
+Wi-Fi Direct and BLE still need a second phone, and encryption stays in the E2E
+layer.
 
 ## Files present
 
 `settings.gradle.kts`, `build.gradle.kts`, `app/build.gradle.kts`,
 `gradle.properties`, Gradle 9.9.3 wrapper (`gradlew`, `gradlew.bat`,
-`gradle/wrapper/*`), `app/src/main/AndroidManifest.xml`,
-`app/src/main/java/com/afritech/{MainActivity,Mesh,MeshBridge,Crypto}.kt`.
-`MainActivity` has no UI layout yet; `Mesh.send()` and the crypto interop are
-TODOs.
+`gradle/wrapper/*`), `app/src/main/AndroidManifest.xml`, and
+`app/src/main/java/com/afritech/{MainActivity,Mesh,MeshBridge,Wire,MeshStore,Crypto}.kt`.
+Test peers live in `../tools/peer-test.js` and `../tools/peer-server.js`.
 
 ## Capacitor reuse path
-See ../CAPACITOR.md + ../capacitor.config.json (web reuse + native mesh plugin). Not built/tested.
+
+See ../CAPACITOR.md + ../capacitor.config.json (web reuse + native mesh plugin).
+The plugin itself is not built or tested.
 
 ## Version
-versionName/versionCode aligned to app 0.7.0 / build 007. Not claiming a working native app.
+
+versionName/versionCode aligned to app 0.7.0 / build 007.

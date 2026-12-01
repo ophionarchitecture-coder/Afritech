@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NOT BUILT / NOT TESTED. Permissions vary by Android version; review + minimize.
-     No Supabase, no cloud, no secrets. Request runtime permissions + secure consent. -->
+<!-- Offline transports only: Wi-Fi Direct + BLE. No Supabase, no cloud, no secrets.
+     Runtime permissions are requested in MainActivity; payloads are opaque bytes. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Wi-Fi Direct -->
@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Discovery + local connection (verify which are required on your target SDK; minimize) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
     <!-- BLE -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
@@ -29,7 +30,10 @@
         android:fullBackupContent="false"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
