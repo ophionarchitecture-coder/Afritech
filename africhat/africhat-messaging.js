@@ -32,7 +32,9 @@
   const indexed = (() => {
     try { return !!P()?.createLocalStore && typeof indexedDB !== "undefined"; } catch (e) { return false; }
   })();
-  const primary = indexed ? P().createLocalStore() : null;
+  // Persistent vault first (IndexedDB africhat_vault_v1), then the legacy store,
+  // then in-memory. Threads + contacts + identity survive app restarts.
+  const primary = window.AfriChatVault || (indexed ? P().createLocalStore() : null);
   const fallback = fallbackStore();
   const store = {
     async putMessage(m) { try { if (primary) return await primary.putMessage(m); } catch (e) { /* fall through */ } return fallback.putMessage(m); },
@@ -48,7 +50,11 @@
 
   function notice(node, text, large = false) { if (!node) return; node.replaceChildren(); const p = document.createElement("p"); p.className = `chat-empty${large ? " large-empty" : ""}`; p.textContent = text; node.appendChild(p); }
   const time = v => { const d = new Date(v); return Number.isNaN(+d) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
-  const selfId = () => window.afritechContactIdentity?.id || "local";
+  const selfId = () =>
+  window.afritechContactIdentity?.id ||
+  window.AfriIDLocal?.getIdentity?.()?.id ||
+  window.AfriChatNativeMesh?.afriId ||
+  "local";
   const short = id => (id || "?").replace(/^direct:/, "").split(":").filter(Boolean).slice(-1)[0] || "Conversation";
 
   function showToast(message) {
@@ -336,6 +342,13 @@
 
   document.addEventListener("africhat:native-error", (event) => {
     if (event.detail?.message) showToast(event.detail.message);
+  });
+
+  /* WARN loudly if a known contact's ECDH P-256 key changes. */
+  document.addEventListener("africhat:contact-key-changed", (event) => {
+    const d = event.detail || {};
+    showToast("⚠️ " + (d.message || "Known contact presented a different key! Verify safety number."));
+    renderConversationList();
   });
 
   /* refresh on identity + connection changes */

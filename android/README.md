@@ -76,8 +76,35 @@ is injected into the local-asset WebView only, and external navigations are sent
 to the system browser instead of being loaded inside the app.
 
 Honest limits: the crypto is not audited; there is no guaranteed delivery, no
-multi-hop relay, and no history re-sync. The JS identity is generated per page
-load (no key persistence yet).
+multi-hop relay, and no history re-sync.
+
+### Persistence (`africhat-vault.js`, IndexedDB `africhat_vault_v1`)
+
+The AfriChat E2E identity and contacts now survive app restarts:
+
+- `identity` stores a **non-extractable** ECDH P-256 `CryptoKey` `privateKey`
+  plus `publicKeyJwk`, and a **deterministic `afriId`** (`afri-xxxx-xxxx-xxxx-xxxx`
+  = SHA-256 of the canonical public key). `subtle.exportKey` on the private key
+  fails; only the public JWK ever leaves the device. Cold launch generates it;
+  force-stop + relaunch keeps the exact same AfriID + key. (The app-level AfriID
+  in `afriid-local.js`, a separate per-device identity, also persists.)
+- `contacts` stores each peer's `publicKeyJwk`, `afriId`, `safetyNumber`
+  (symmetric 8x5-hex), 4-emoji `emojiFingerprint`, `transport`, `verified`, and
+  `keyChanged`. If a **known contact presents a different key**, the contact is
+  flagged `keyChanged`, `verified` is cleared, the previous key is kept, and the
+  app emits `africhat:contact-key-changed` + shows a warning. Re-verify
+  out-of-band before trusting it. `setContactVerified(peerId, true)` clears it.
+- `messages` stores **decrypted** messages (`in`/`out`, `status`), indexed by
+  `[peerId, ts]` (`by_peer_ts`), `status` (`by_status`), `conversation_id`
+  (`by_conversation`); threads are restored on reload.
+- `navigator.storage.persist()` is called; on this WebView `persisted()` returns
+  `false` (no guarantee against eviction). `navigator.storage.estimate()` works.
+  Nothing leaves the device. No backup of the non-extractable private key;
+  `AfriChatVault.exportBackup()` exports contacts + history + public identity
+  only.
+
+Honest limits (unchanged): conversation history is plaintext-at-rest on device;
+not audited; no guaranteed delivery; no multi-hop relay; no history re-sync.
 
 ## Testing it yourself
 
@@ -119,7 +146,9 @@ provides `WebViewAssetLoader`.
 1. **Two-device proof** for Wi-Fi Direct and BLE (implemented, unverified).
 2. **Multi-hop relay / TTL / gossip** — direct links plus the outbox only.
 3. **History re-sync** beyond the pending outbox (no want/have exchange).
-4. **Key persistence / safety-number UI** — identity is per page load today.
+4. **Safety-number verification UI** - `safetyNumber` + 4-emoji fingerprint + `keyChanged`
+   are stored and `setContactVerified()` exists; no dedicated verification modal
+   yet. (Key persistence itself is done - see `africhat-vault.js`.)
 5. **Background operation** (foreground service) and Room/SQLite persistence.
 6. **Crypto audit** and review of the bridge surface before any real use.
 

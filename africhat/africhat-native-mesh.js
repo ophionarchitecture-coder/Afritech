@@ -16,6 +16,7 @@
   "use strict";
 
   const P = () => global.AfriChatP2P;
+  const Vault = () => global.AfriChatVault || null;
 
   /* ------------------------------ encoding ------------------------------ */
   function b64encode(bytes) {
@@ -110,7 +111,8 @@
     const payload = JSON.stringify({
       v: 1,
       pub: identity.publicKeyJwk,
-      name: selfName
+      name: selfName,
+      afriId: identity.afriId || null
     });
     try {
       return api.send(peerId, kind || "hello", b64encode(enc(payload)));
@@ -118,6 +120,34 @@
       emitError("hello", e && e.message);
       return false;
     }
+  }
+
+  /** Persist the peer in the vault + warn if a known contact's key changes. */
+  async function rememberContact(peerId, body, transport) {
+    const vault = Vault();
+    if (!vault || !body || !body.pub) return;
+    try {
+      const result = await vault.upsertContact({
+        peerId,
+        publicKeyJwk: body.pub,
+        afriId: body.afriId || null,
+        name: body.name || "",
+        transport: transport || null
+      });
+      if (result && result.keyChanged) {
+        const detail = {
+          peerId,
+          previousPublicKeyJwk: result.previousPublicKeyJwk,
+          publicKeyJwk: body.pub,
+          safetyNumber: result.contact ? result.contact.safetyNumber : null,
+          emojiFingerprint: result.contact ? result.contact.emojiFingerprint : null,
+          message: "Known contact presented a DIFFERENT ECDH P-256 key. " +
+            "Could be reinstall/key reset or a machine-in-the-middle. Verify the safety number out-of-band."
+        };
+        document.dispatchEvent(new CustomEvent("africhat:contact-key-changed", { detail }));
+        emitError("contact-key-changed", detail.message);
+      }
+    } catch (e) { /* vault is best-effort */ }
   }
 
   async function onHello(peerId, body, kind) {
@@ -131,6 +161,7 @@
         acked.add(peerId);
         sendHello(peerId, "hello-ack");
       }
+      await rememberContact(peerId, body, transportOf.get(peerId));
       emitStatus({ lastPeer: peerId });
       await flushPending(peerId);
     } catch (e) {
@@ -174,6 +205,22 @@
     }
 
     const transport = transportOf.get(peerId) || "native";
+
+    // Persist the DECRYPTED message in the vault before notifying the UI.
+    const vault = Vault();
+    if (vault) {
+      try {
+        await vault.putMessage(Object.assign({}, plain, {
+          peerId,
+          conversation_id: plain.conversation_id || ("direct:native:" + peerId),
+          direction: "in",
+          status: "received",
+          transport,
+          e2e
+        }));
+      } catch (e) { /* best-effort */ }
+    }
+
     document.dispatchEvent(new CustomEvent("africhat:native-message", {
       detail: { peerId, message: plain, transport, e2e }
     }));
@@ -262,11 +309,28 @@
     }
     const envelope = { __p2p: "msg", message: sealed, hops: 8 };
     const ok = api.send(peerId, "msg", b64encode(enc(JSON.stringify(envelope))));
-    return {
+    const result = {
       queued: !ok,
       e2e: !!ok,
       transport: transportOf.get(peerId) || "unknown"
     };
+
+    // Persist the outgoing DECRYPTED message in the vault.
+    const vault = Vault();
+    if (vault) {
+      try {
+        const wire = wireMessage(message);
+        await vault.putMessage(Object.assign({}, wire, {
+          peerId,
+          conversation_id: wire.conversation_id || message.conversation_id || ("direct:native:" + peerId),
+          direction: "out",
+          status: result.queued ? "queued" : "sent",
+          transport: result.transport,
+          e2e: result.e2e
+        }));
+      } catch (e) { /* best-effort */ }
+    }
+    return result;
   }
 
   async function sendBroadcast(message) {
@@ -300,7 +364,13 @@
     }
     if (!identity) {
       try {
-        identity = await p.generateIdentity();
+        const vault = Vault();
+        if (vault) {
+          try { await vault.init(); } catch (e) { /* fall through */ }
+          // Persistent, NON-EXTRACTABLE ECDH P-256 keypair + stable afriId.
+          identity = await vault.ensureIdentity();
+        }
+        if (!identity) identity = await p.generateIdentity();
       } catch (e) {
         emitError("identity", e && e.message);
         return false;
@@ -351,6 +421,8 @@
     b64encode,
     b64decode,
     get identity() { return identity; },
-    get verifiedCount() { return sharedKeys.size; }
+    get verifiedCount() { return sharedKeys.size; },
+    get afriId() { return identity ? identity.afriId : null; },
+    get publicKeyJwk() { return identity ? identity.publicKeyJwk : null; }
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
