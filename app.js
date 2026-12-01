@@ -148,7 +148,11 @@ if (menuToggle && sidebar) {
 }
 
 /* ===================== OFFLINE SHELL ===================== */
-if ("serviceWorker" in navigator && window.isSecureContext) {
+/* The Android WebView serves the app from appassets.androidplatform.net, where
+   service workers cannot register. The assets already ship inside the APK, so
+   the shell is offline anyway; skip the failing registration there. */
+const nativeShell = location.hostname === "appassets.androidplatform.net" || location.protocol === "file:";
+if ("serviceWorker" in navigator && window.isSecureContext && !nativeShell) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("./service-worker.js").then(r => console.info("[AfriTech] Offline app shell registered:", r.scope)).catch(e => reportError("Service worker registration failed", e)); });
 }
 
@@ -343,7 +347,7 @@ async function renderHomeUser() {
   const av = document.createElement('span'); av.className = 'avatar'; av.textContent = initials;
   const body = document.createElement('div');
   const h = document.createElement('strong'); h.textContent = name;
-  const sub = document.createElement('small'); sub.textContent = username ? '@' + username : 'Local AfriID · on this device';
+  const sub = document.createElement('small'); sub.textContent = username ? '@' + username : 'Local AfriID Â· on this device';
   body.append(h, sub);
   const facts = document.createElement('div'); facts.className = 'home-user-facts';
   const f1 = document.createElement('span'); f1.textContent = msgs + ' message' + (msgs === 1 ? '' : 's');

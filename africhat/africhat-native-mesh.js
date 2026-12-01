@@ -1,49 +1,356 @@
-/* AfriChat — bridge between NATIVE mesh transport and my tested E2E web core.
-   Native (Kotlin NativeMesh/MeshBridge, e.g. Capacitor plugin "MeshBridge") is a
-   DUMB pipe of OPAQUE ciphertext. ALL crypto + convergence stay HERE in
-   window.AfriChatP2P (WebCrypto). NOT Supabase. NOT tested. NOT audited.
-
-   Native emits base64 opaque bytes; we seal/open with AfriChatP2P + merge CRDT.
-   Requires secure context for WebCrypto (Capacitor https scheme; verify). */
+/* AfriChat â€” runtime bridge between the NATIVE Android mesh and the E2E web core.
+ *
+ * Native (Kotlin NativeMesh, injected as window.NativeMesh) is a DUMB pipe of
+ * OPAQUE bytes. ALL crypto stays here in window.AfriChatP2P (WebCrypto):
+ *   ECDH P-256 handshake -> AES-GCM-256 seal/open -> grow-only-set merge.
+ *
+ * Wire format (native frame payload = UTF-8 JSON):
+ *   kind "hello"     { v, pub: <ECDH public JWK>, name }
+ *   kind "hello-ack" { v, pub: <ECDH public JWK>, name }
+ *   kind "msg"       { __p2p: "msg", message: <sealed>, hops: 8 }
+ *
+ * The native layer only sees these bytes. It never derives keys or decrypts.
+ * NOT audited. No guaranteed delivery. Multi-hop relay is not implemented.
+ */
 (function (global) {
   "use strict";
+
   const P = () => global.AfriChatP2P;
 
-  function b64encode(bytes) { const a = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); if (typeof Buffer !== "undefined") return Buffer.from(a).toString("base64"); let s = ""; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
-  function b64decode(s) { if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(s, "base64")); const b = atob(s); const o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  /* ------------------------------ encoding ------------------------------ */
+  function b64encode(bytes) {
+    const a = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (typeof Buffer !== "undefined") return Buffer.from(a).toString("base64");
+    let s = "";
+    for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+    return btoa(s);
+  }
 
-  /* native -> JS: opaque base64 -> decrypt + converge. `sharedKeyFor(peerId)` -> CryptoKey. */
-  async function onNativeMessage(peerId, opaqueBase64, ctx) {
-    const p = P(); if (!p) throw new Error("AfriChatP2P not loaded");
-    const raw = new TextDecoder().decode(b64decode(opaqueBase64));
-    let msg; try { msg = JSON.parse(raw); } catch (e) { return null; }
-    // CRDT sync control messages aren't secret; message content is E2E `enc`.
+  function b64decode(str) {
+    if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(str, "base64"));
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  const enc = (s) => new TextEncoder().encode(s);
+  const dec = (b) => new TextDecoder().decode(b);
+
+  /* ------------------------------ state -------------------------------- */
+  let identity = null;
+  let ready = false;
+  let selfName = "AfriChat";
+  const sharedKeys = new Map();   // peerId -> CryptoKey
+  const transportOf = new Map();  // peerId -> "ble" | "wifi" | "tcp"
+  const pending = new Map();      // peerId -> [envelope]
+  const acked = new Set();        // peerId we already sent hello-ack to
+  const earlyEvents = [];         // events that arrived before identity was ready
+
+  function nativeApi() { return global.NativeMesh || null; }
+  function available() { return !!nativeApi(); }
+
+  function safeJson(text) {
+    try { return typeof text === "string" ? JSON.parse(text) : text; } catch (e) { return null; }
+  }
+
+  function transportLabel(t) {
+    if (t === "ble") return "Direct BLE";
+    if (t === "wifi") return "Wi-Fi Direct";
+    if (t === "tcp") return "TCP link";
+    return "Native";
+  }
+
+  /* --------------------------- status events --------------------------- */
+  function peersSnapshot() {
+    const api = nativeApi();
+    if (!api || !api.status) return { connected: 0, transport: "none", peers: [] };
+    const s = safeJson(api.status());
+    if (!s) return { connected: 0, transport: "none", peers: [] };
+    const peers = Array.isArray(s.peers) ? s.peers : [];
+    for (const p of peers) {
+      if (p && p.peerId && p.transport) transportOf.set(p.peerId, p.transport);
+    }
+    return {
+      connected: peers.length,
+      transport: s.transport || (peers[0] && peers[0].transport) || "none",
+      peers: peers.map(p => ({
+        peerId: p.peerId,
+        transport: p.transport || "unknown",
+        label: transportLabel(p.transport),
+        verified: sharedKeys.has(p.peerId)
+      }))
+    };
+  }
+
+  function emitStatus(extra) {
+    const snap = peersSnapshot();
+    const detail = Object.assign({
+      available: available(),
+      connected: snap.connected,
+      transport: snap.transport,
+      transportLabel: transportLabel(snap.transport),
+      peers: snap.peers,
+      verified: snap.peers.filter(p => p.verified).length
+    }, extra || {});
+    document.dispatchEvent(new CustomEvent("africhat:native-status", { detail }));
+    return detail;
+  }
+
+  function emitError(where, message) {
+    document.dispatchEvent(new CustomEvent("africhat:native-error", {
+      detail: { where: where || "native", message: String(message || "unknown error") }
+    }));
+  }
+
+  /* --------------------------- native -> JS ---------------------------- */
+  function sendHello(peerId, kind) {
+    const api = nativeApi();
+    if (!api || !identity || !peerId) return false;
+    const payload = JSON.stringify({
+      v: 1,
+      pub: identity.publicKeyJwk,
+      name: selfName
+    });
+    try {
+      return api.send(peerId, kind || "hello", b64encode(enc(payload)));
+    } catch (e) {
+      emitError("hello", e && e.message);
+      return false;
+    }
+  }
+
+  async function onHello(peerId, body, kind) {
+    const p = P();
+    if (!p || !identity) return;
+    if (!body || !body.pub) return;
+    try {
+      const key = await p.deriveSharedKey(identity.privateKey, body.pub);
+      sharedKeys.set(peerId, key);
+      if (kind === "hello" && !acked.has(peerId)) {
+        acked.add(peerId);
+        sendHello(peerId, "hello-ack");
+      }
+      emitStatus({ lastPeer: peerId });
+      await flushPending(peerId);
+    } catch (e) {
+      emitError("hello", e && e.message);
+    }
+  }
+
+  async function flushPending(peerId) {
+    const queued = pending.get(peerId);
+    if (!queued || !queued.length) return;
+    pending.delete(peerId);
+    for (const message of queued) {
+      await sendToPeer(peerId, message);
+    }
+  }
+
+  async function onEnvelope(peerId, envelope) {
+    const p = P();
+    if (!p) return;
+    const msg = (envelope && envelope.message) ? envelope.message : envelope;
+    if (!msg || !msg.id) return;
+
     let plain = msg;
+    let e2e = false;
     if (msg.enc) {
-      const sharedKey = await ctx.sharedKeyFor(peerId);            // ECDH P-256 shared (peer public verified via safety number)
-      plain = await p.open(sharedKey, msg);                       // AES-GCM + AAD verify; throws on tamper
+      const key = sharedKeys.get(peerId);
+      if (!key) {
+        // Key exchange not finished yet: hold the ciphertext, never the plaintext.
+        const q = pending.get(peerId) || [];
+        q.push({ __p2p: "msg", message: msg, hops: 8 });
+        pending.set(peerId, q);
+        return;
+      }
+      try {
+        plain = await p.open(key, msg);
+        e2e = true;
+      } catch (e) {
+        emitError("open", "decrypt failed: " + (e && e.message));
+        return;
+      }
     }
-    if (msg.__p2p === p.ENVELOPE.MSG && plain && plain.id) {
-      // merge grow-only-set; relay can't read; dedup by id
-      const merged = p.mergeMessages([await ctx.list(ctx.conversationOf(plain)), [plain]]);
-      await ctx.storeMerged(merged);
-      return plain;
-    }
-    return plain; // e.g. __p2p have/want/bundle handled by mesh layer
+
+    const transport = transportOf.get(peerId) || "native";
+    document.dispatchEvent(new CustomEvent("africhat:native-message", {
+      detail: { peerId, message: plain, transport, e2e }
+    }));
   }
 
-  /* JS -> native: seal E2E then send opaque base64. `native` = { send(peerId, dataB64) } */
-  async function sendNative(native, peerId, message, sharedKey) {
-    const p = P(); if (!p) throw new Error("AfriChatP2P not loaded");
-    const sealed = await p.seal(sharedKey, message);              // plaintext never crosses native bridge
-    await native.send(peerId, b64encode(new TextEncoder().encode(JSON.stringify({ __p2p: p.ENVELOPE.MSG, message: sealed, hops: 8 }))));
+  async function handleEvent(raw) {
+    const ev = safeJson(raw);
+    if (!ev) return;
+    if (!ready && ev.type !== "status" && ev.type !== "peers") {
+      earlyEvents.push(ev);
+      return;
+    }
+    switch (ev.type) {
+      case "message":
+        return onWire(ev.peerId, ev.kind || "msg", ev.data);
+      case "connected":
+        if (ev.transport) transportOf.set(ev.peerId, ev.transport);
+        sendHello(ev.peerId);
+        emitStatus();
+        return;
+      case "disconnected":
+        sharedKeys.delete(ev.peerId);
+        acked.delete(ev.peerId);
+        transportOf.delete(ev.peerId);
+        emitStatus();
+        return;
+      case "peerFound":
+        emitStatus({ discovered: ev });
+        return;
+      case "status":
+      case "peers":
+        emitStatus({ message: ev.message });
+        return;
+      case "error":
+        emitError(ev.where, ev.error);
+        return;
+      default:
+        return;
+    }
   }
 
-  /* Capacitor wiring sketch (not tested):
-     import { MeshBridge } from './mesh-bridge';
-     await MeshBridge.addListener('message', ({peerId, data}) => onNativeMessage(peerId, data, ctx));
-     await sendNative({ send: (id, b) => MeshBridge.send({ peerId: id, data: b }) }, peerId, msg, sharedKey); */
+  async function onWire(peerId, kind, dataB64) {
+    let text;
+    try { text = dec(b64decode(dataB64)); } catch (e) { return; }
+    let body;
+    try { body = JSON.parse(text); } catch (e) {
+      emitError("frame", "invalid JSON frame");
+      return;
+    }
+    if (kind === "hello" || kind === "hello-ack") return onHello(peerId, body, kind);
+    return onEnvelope(peerId, body);
+  }
 
-  global.AfriChatNativeMesh = { onNativeMessage, sendNative, b64encode, b64decode };
-  if (typeof module !== "undefined" && module.exports) module.exports = global.AfriChatNativeMesh;
+  /* --------------------------- JS -> native ---------------------------- */
+  function wireMessage(message) {
+    const out = {
+      v: message.v || 1,
+      id: message.id,
+      kind: message.kind || "text",
+      conversation_id: message.conversation_id || null,
+      sender: message.sender || null,
+      recipient: message.recipient || null,
+      created_at: message.created_at || new Date().toISOString(),
+      body: message.body == null ? "" : String(message.body)
+    };
+    return out;
+  }
+
+  async function sealFor(peerId, message) {
+    const p = P();
+    const key = sharedKeys.get(peerId);
+    if (!p || !key) return null;
+    return p.seal(key, wireMessage(message));
+  }
+
+  async function sendToPeer(peerId, message) {
+    const api = nativeApi();
+    if (!api || !peerId) return { queued: true, e2e: false, transport: "none" };
+    const sealed = await sealFor(peerId, message);
+    if (!sealed) {
+      const q = pending.get(peerId) || [];
+      q.push({ __p2p: "msg", message: wireMessage(message), hops: 8 });
+      pending.set(peerId, q);
+      sendHello(peerId);
+      return { queued: true, e2e: false, transport: transportOf.get(peerId) || "none" };
+    }
+    const envelope = { __p2p: "msg", message: sealed, hops: 8 };
+    const ok = api.send(peerId, "msg", b64encode(enc(JSON.stringify(envelope))));
+    return {
+      queued: !ok,
+      e2e: !!ok,
+      transport: transportOf.get(peerId) || "unknown"
+    };
+  }
+
+  async function sendBroadcast(message) {
+    const snap = peersSnapshot();
+    if (!snap.peers.length) {
+      return { queued: true, e2e: false, transport: "queued", peers: 0 };
+    }
+    let anySent = false;
+    let anyE2e = false;
+    for (const peer of snap.peers) {
+      const r = await sendToPeer(peer.peerId, message);
+      anySent = anySent || !r.queued;
+      anyE2e = anyE2e || r.e2e;
+    }
+    return {
+      queued: !anySent,
+      e2e: anyE2e,
+      transport: snap.transport,
+      peers: snap.peers.length
+    };
+  }
+
+  /* ------------------------------ init --------------------------------- */
+  async function init(options) {
+    options = options || {};
+    selfName = options.name || selfName;
+    const p = P();
+    if (!p) {
+      emitError("init", "AfriChatP2P not loaded");
+      return false;
+    }
+    if (!identity) {
+      try {
+        identity = await p.generateIdentity();
+      } catch (e) {
+        emitError("identity", e && e.message);
+        return false;
+      }
+    }
+    ready = true;
+    global.NativeMeshDispatch = handleEvent;
+
+    if (available()) {
+      // Greet peers that connected before the WebView finished loading.
+      const snap = peersSnapshot();
+      for (const peer of snap.peers) sendHello(peer.peerId);
+      emitStatus();
+    }
+
+    while (earlyEvents.length) {
+      const ev = earlyEvents.shift();
+      handleEvent(ev);
+    }
+    return true;
+  }
+
+  function diagnostics() {
+    const api = nativeApi();
+    if (api && typeof api.openDiagnostics === "function") {
+      api.openDiagnostics();
+      return true;
+    }
+    return false;
+  }
+
+  function connectTcp(host, port) {
+    const api = nativeApi();
+    if (!api || typeof api.connectTcp !== "function") return false;
+    return api.connectTcp(host, Number(port) || 8988);
+  }
+
+  global.AfriChatNativeMesh = {
+    init,
+    available,
+    diagnostics,
+    connectTcp,
+    handleEvent,
+    sendToPeer,
+    sendBroadcast,
+    peersSnapshot,
+    transportLabel,
+    b64encode,
+    b64decode,
+    get identity() { return identity; },
+    get verifiedCount() { return sharedKeys.size; }
+  };
 })(typeof globalThis !== "undefined" ? globalThis : this);

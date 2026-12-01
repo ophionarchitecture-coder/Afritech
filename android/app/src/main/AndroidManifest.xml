@@ -29,7 +29,9 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:usesCleartextTraffic="false"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:enableOnBackInvokedCallback="true"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -39,6 +41,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".DiagnosticsActivity"
+            android:exported="false"
+            android:label="Transport diagnostics"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <!-- foreground service for store-and-forward mesh (implement + register when ready):
              <service android:name=".MeshService" android:exported="false" android:foregroundServiceType="connectedDevice"/> -->
     </application>

@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080811">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="AfriTech — One Africa. Endless Possibilities. Local-first, offline + peer-to-peer African digital ecosystem prototype.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/afritech-192.png">
@@ -145,16 +147,27 @@
       <section class="page" id="page-africhat" data-title="AfriChat">
         <div class="page-intro"><span class="eyebrow">CONVERSATIONS THAT CONNECT</span><h1>AfriChat<span class="title-period">.</span></h1><p>Local-first + offline + peer-to-peer. Messages are stored on this device; end-to-end encrypted when connected peer-to-peer. <b>No server, no Supabase.</b> Cross-distance needs some connectivity; no guaranteed delivery; not audited. <a href="africhat/africhat-p2p-chat.html" class="text-button">Open standalone P2P chat →</a></p></div>
         <div class="mesh-status-row" aria-live="polite"><span class="mesh-status-dot" id="afcNetworkDot"></span><strong id="afcNetworkStatus">Checking connection…</strong><span class="mesh-status-copy" id="afcDeliveryStatus">Local outbox available on this device</span></div>
-        <div class="chat-live-layout panel">
-          <aside class="chat-live-sidebar">
+        <button class="afc-info-bar" id="afcInfoOpen" type="button" aria-haspopup="dialog" aria-controls="afcInfoDialog">
+          <span class="afc-info-icon" aria-hidden="true">⬡</span>
+          <span class="afc-info-copy"><strong>Mesh &amp; Encryption Info</strong><small id="afcInfoBarStatus">Local only · no peer connected</small></span>
+          <span class="afc-info-arrow" aria-hidden="true">›</span>
+        </button>
+        <div class="chat-live-layout panel" id="afcChatLayout">
+          <aside class="chat-live-sidebar" id="afcListView">
             <div class="chat-sidebar-head"><h2>Messages</h2><span class="preview-label" id="afcAccountBadge">LOCAL</span></div>
             <form class="chat-search-form" id="afcUserSearchForm"><label class="sr-only" for="afcUserSearch">Find a contact</label><input id="afcUserSearch" type="search" placeholder="Find local contact / username" autocomplete="off"><button class="btn btn-quiet" type="submit">Find</button></form>
             <div class="chat-results" id="afcUserResults" aria-live="polite"><p class="chat-empty">Add contacts via QR/local card, or use standalone P2P chat to connect a peer.</p></div>
             <button class="afc-contact-launch" id="afcOpenContacts" type="button" aria-haspopup="dialog" aria-controls="afcContactsDialog"><span class="afc-contact-launch-icon" aria-hidden="true">⌗</span><span><strong>Contacts &amp; QR</strong><small>Exchange cards · saved on this device</small></span><span class="afc-contact-launch-arrow" aria-hidden="true">›</span></button>
+            <div class="chat-list-heading">Nearby native peers</div><div class="chat-live-contacts" id="afcNearbyPeers" aria-live="polite"><p class="chat-empty">No native peer connected.</p></div>
             <div class="chat-list-heading">Your conversations</div><div class="chat-live-contacts" id="afcConversationList"><p class="chat-empty">Your conversations will appear here.</p></div>
           </aside>
-          <section class="chat-live-window" aria-label="Conversation">
-            <header class="chat-live-head"><div><strong id="afcChatTitle">Welcome to AfriChat</strong><small id="afcChatSubtitle">Local-first · peer-to-peer · end-to-end encrypted</small></div><span class="preview-label" id="afcChatMode">READY</span></header>
+          <section class="chat-live-window" id="afcThreadView" aria-label="Conversation">
+            <header class="chat-live-head">
+              <button class="afc-back" id="afcBack" type="button" aria-label="Back to conversations">‹</button>
+              <div class="afc-head-copy"><strong id="afcChatTitle">Welcome to AfriChat</strong><small id="afcChatSubtitle">Local-first · peer-to-peer · end-to-end encrypted</small></div>
+              <button class="afc-transport-pill" id="afcTransportPill" type="button" aria-haspopup="dialog" aria-controls="afcInfoDialog" title="Mesh &amp; encryption info"><span class="afc-pill-dot" id="afcPillDot"></span><span id="afcPillLabel">Offline</span></button>
+              <span class="preview-label" id="afcChatMode">READY</span>
+            </header>
             <div class="chat-live-messages" id="afcMessages" aria-live="polite"><div class="chat-empty large-empty"><span>◌</span><strong>Your conversations start here.</strong><p>Add a contact or open the standalone P2P chat. Offline messages queue on this device.</p></div></div>
             <form class="chat-live-composer" id="afcComposer"><label class="sr-only" for="afcMessageInput">Write a message</label><textarea id="afcMessageInput" rows="1" maxlength="4000" placeholder="Write a message…" disabled></textarea><button class="btn btn-primary" id="afcSendButton" type="submit" disabled>Send ↗</button></form>
             <div class="chat-composer-foot"><span id="afcComposerHint">Open the standalone P2P chat to connect a peer, or add a local contact.</span><span>Up to 4,000 characters</span></div>
@@ -167,6 +180,28 @@
           <div class="afc-storage-note">Chats cached here; offline messages + accepted contacts saved here. Browsers may clear local data. This browser does not relay data as a mesh.</div>
           <div class="afc-contact-tools"><button class="btn btn-quiet" id="afcShowMyQr" type="button" disabled>My contact QR</button><button class="btn btn-quiet" id="afcStartScan" type="button">Scan QR</button><label class="btn btn-quiet afc-import-button" for="afcQrImage">Import QR image</label><input id="afcQrImage" class="afc-file-input" type="file" accept="image/*"></div>
           <div class="afc-contact-panel" id="afcContactPanel"><p class="chat-empty" id="afcContactStatus" role="status" aria-live="polite">Contact exchange is local. A scanned QR is not identity verification or a live connection.</p><div class="afc-own-qr" id="afcOwnQr" hidden><strong>Your shareable contact card</strong><div class="afc-qr-image" id="afcQrCode"></div><small id="afcQrLabel"></small><small>Only stable id + username + display name. Never share a QR you don't want others to save.</small></div><div class="afc-camera" id="afcCameraPanel" hidden><video id="afcCameraVideo" muted playsinline></video><button class="btn btn-quiet" id="afcStopScan" type="button">Stop camera</button></div><div class="afc-contact-preview" id="afcContactPreview" hidden><strong>Contact preview</strong><span id="afcPreviewName"></span><span id="afcPreviewUsername"></span><small id="afcPreviewId"></small><p>Only add this person if you recognize and trust this identity. Scanning does not verify who they are.</p><div class="afc-preview-actions"><button class="btn btn-primary" id="afcApproveContact" type="button">Add contact</button><button class="btn btn-quiet" id="afcCancelContact" type="button">Cancel</button></div></div><div class="afc-saved-contacts" id="afcSavedContacts" aria-live="polite"><p class="chat-empty">No contacts saved on this device yet.</p></div></div>
+        </dialog>
+        <dialog class="afc-info-dialog" id="afcInfoDialog" aria-labelledby="afcInfoTitle">
+          <div class="afc-info-head">
+            <div><span class="eyebrow">HONEST STATUS</span><h2 id="afcInfoTitle">Mesh &amp; Encryption</h2></div>
+            <button class="afc-dialog-close" id="afcInfoClose" type="button" aria-label="Close info">×</button>
+          </div>
+          <div class="afc-info-body">
+            <div class="afc-info-status"><span class="afc-pill-dot" id="afcInfoDot"></span><strong id="afcInfoPeers">No native peer connected</strong></div>
+            <p>Messages are sealed in the browser with <b>ECDH P-256 → AES-GCM-256</b>, then handed to the native transport as opaque bytes. The transport never sees plaintext or keys.</p>
+            <ul class="afc-info-list">
+              <li><b>Wi-Fi Direct</b><span>Group-owner TCP link between nearby phones.</span></li>
+              <li><b>Direct BLE</b><span>Chunked GATT writes for close-range links.</span></li>
+              <li><b>TCP link</b><span>Manual host:port connection (diagnostics, PC peer).</span></li>
+              <li><b>Queued</b><span>Stored on this device until a peer connects.</span></li>
+              <li><b>Verified E2E</b><span>Decrypted with the peer's ECDH shared key.</span></li>
+            </ul>
+            <p class="afc-info-note">Not audited. No guaranteed delivery. Multi-hop relay is not implemented. The native bridge only exists in the Android app; in a plain browser AfriChat stays local-first.</p>
+            <div class="afc-info-actions">
+              <button class="btn btn-quiet" id="afcInfoDiagnostics" type="button">Open native diagnostics</button>
+              <a class="btn btn-quiet" href="africhat/africhat-p2p-chat.html">Standalone P2P chat</a>
+            </div>
+          </div>
         </dialog>
         <div class="feature-strip"><div><span class="tile-icon purple">◌</span><strong>Direct conversations</strong><small>Local-first, end-to-end encrypted P2P.</small></div><div><span class="tile-icon gold">↔</span><strong>Offline outbox</strong><small>Queued on this device until reconnected.</small></div><div><span class="tile-icon green">⌁</span><strong>Mesh honesty</strong><small>Basic relay; not guaranteed multi-hop; native mesh separate.</small></div></div>
       </section>
@@ -188,6 +223,33 @@
       <footer class="app-footer"><span class="footer-brand">Afri<span>Tech</span></span><span>ONE AFRICA · ENDLESS POSSIBILITIES</span><span>Build 007 · Local-first · Offline · P2P · No Supabase · Not audited</span></footer>
     </main>
   </div>
+  <nav class="mobile-tabbar" id="mobileTabbar" aria-label="Primary">
+    <button class="nav-item mobile-tab-item active" data-page="home"><span class="nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
+    <button class="nav-item mobile-tab-item" data-page="afriid"><span class="nav-icon" aria-hidden="true">◉</span><span>AfriID</span></button>
+    <button class="nav-item mobile-tab-item" data-page="africhat"><span class="nav-icon" aria-hidden="true">◌</span><span>AfriChat</span></button>
+    <button class="nav-item mobile-tab-item" data-page="afripay"><span class="nav-icon" aria-hidden="true">₦</span><span>AfriPay</span></button>
+    <button class="nav-item mobile-tab-item" id="mobileMoreTab" type="button" aria-haspopup="dialog" aria-controls="mobileMoreSheet"><span class="nav-icon" aria-hidden="true">⋯</span><span>More</span></button>
+  </nav>
+  <dialog class="mobile-more-sheet" id="mobileMoreSheet" aria-labelledby="mobileMoreTitle">
+    <div class="afc-info-head">
+      <div><span class="eyebrow">ALL MODULES</span><h2 id="mobileMoreTitle">More</h2></div>
+      <button class="afc-dialog-close" id="mobileMoreClose" type="button" aria-label="Close menu">×</button>
+    </div>
+    <div class="mobile-more-grid">
+      <button class="mobile-more-item" data-page="afrisocial"><span class="nav-icon" aria-hidden="true">◎</span><span>AfriSocial</span></button>
+      <button class="mobile-more-item" data-page="afri-ai"><span class="nav-icon" aria-hidden="true">✧</span><span>AfriAI</span></button>
+      <button class="mobile-more-item" data-page="afrilearn"><span class="nav-icon" aria-hidden="true">▤</span><span>AfriLearn</span></button>
+      <button class="mobile-more-item" data-page="afrimail"><span class="nav-icon" aria-hidden="true">✉</span><span>AfriMail</span></button>
+      <button class="mobile-more-item" data-page="afrimarket"><span class="nav-icon" aria-hidden="true">◇</span><span>AfriMarket</span></button>
+      <button class="mobile-more-item" data-page="afrimaps"><span class="nav-icon" aria-hidden="true">⌖</span><span>AfriMaps</span></button>
+      <button class="mobile-more-item" data-page="afriwork"><span class="nav-icon" aria-hidden="true">▣</span><span>AfriWork</span></button>
+      <button class="mobile-more-item" data-page="afri-media"><span class="nav-icon" aria-hidden="true">▷</span><span>AfriMedia &amp; Games</span></button>
+      <button class="mobile-more-item" data-page="communities"><span class="nav-icon" aria-hidden="true">♧</span><span>Communities</span></button>
+      <button class="mobile-more-item" data-page="afrinet"><span class="nav-icon" aria-hidden="true">⌁</span><span>AfriNet</span></button>
+      <button class="mobile-more-item" data-page="security"><span class="nav-icon" aria-hidden="true">⬡</span><span>Security &amp; Privacy</span></button>
+      <button class="mobile-more-item" data-page="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- order: P2P core -> local identity -> app shell -> chat -> contacts -->
@@ -195,7 +257,9 @@
   <script src="afriid-local.js"></script>
   <script src="afritech-notifications.js"></script>
   <script src="app.js"></script>
+  <script src="africhat/africhat-native-mesh.js"></script>
   <script src="africhat/africhat-messaging.js"></script>
+  <script src="africhat/africhat-mobile.js"></script>
   <script src="africhat/vendor/qrcode-generator-1.4.4.js"></script>
   <script src="africhat/vendor/qrcode-generator-utf8-1.4.4.js"></script>
   <script src="africhat/vendor/jsqr-1.4.0.js"></script>

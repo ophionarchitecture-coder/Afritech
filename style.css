@@ -198,3 +198,26 @@ body[data-theme="light"] .identity-panel .check-list li{color:#454057}
 .afc-saved-contact{display:grid;gap:3px;padding:9px 10px;border:1px solid var(--border,rgba(255,255,255,.08));border-radius:10px}
 .afc-saved-contact small{font-size:10px;opacity:.65;overflow-wrap:anywhere}
 @media(max-width:520px){.afc-contacts-dialog{padding:17px;border-radius:16px}.afc-storage-card{align-items:flex-start;flex-direction:column}.afc-storage-card .btn{width:100%}.afc-contact-tools .btn,.afc-import-button{flex:1 1 auto;text-align:center}.afc-contacts-dialog-head h2{font-size:19px}}
+
+/* ============================================================================
+   Mobile app baseline (Android WebView / phones)
+   ----------------------------------------------------------------------------
+   The detailed mobile shell lives in afritech-ui.css (loaded last). These are
+   safe defaults that keep a phone from showing a desktop split before that
+   file loads: no sideways scroll, app-height pages, and inset-aware padding.
+   Desktop rules above are untouched.
+   ========================================================================== */
+@media (max-width: 767px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { -webkit-tap-highlight-color: transparent; }
+  /* dynamic viewport height where supported, with a 100vh fallback */
+  .main-area { min-height: 100vh; min-height: 100dvh; }
+  .page.active { width: 100%; }
+  /* chat panel is a single column on phones; the two-view switch is in afritech-ui.css */
+  .chat-live-layout { grid-template-columns: 1fr !important; }
+  /* keep long words inside bubbles and inputs */
+  .chat-live-messages .message, .chat-live-head strong, .conversation-copy strong { overflow-wrap: anywhere; }
+  /* stop iOS/Android auto-zoom on focus without disabling pinch zoom */
+  input, select, textarea { font-size: max(16px, 1em); }
+}
+

@@ -377,8 +377,8 @@ class NativeMesh(
     }
 
     /** Send to every connected peer; queue under "*" when nobody is connected. */
-    fun sendToAll(payload: ByteArray): WireMessage {
-        val message = WireMessage(UUID.randomUUID().toString(), WireMessage.KIND_MSG, payload)
+    fun sendToAll(payload: ByteArray, kind: String = WireMessage.KIND_MSG): WireMessage {
+        val message = WireMessage(UUID.randomUUID().toString(), kind, payload)
         var sent = 0
         for (connection in connections.values.toList()) {
             if (connection.send(message)) sent++
@@ -409,6 +409,9 @@ class NativeMesh(
     fun connectedPeerIds(): List<String> = connectedPeers.keys.toList()
 
     fun isConnected(peerId: String): Boolean = connectedPeers.containsKey(peerId)
+
+    /** "ble" / "wifi" / "tcp" for a connected peer, or null when not connected. */
+    fun transportOf(peerId: String): String? = connectedPeers[peerId]
 
     /* ---------------- BLE ---------------- */
 

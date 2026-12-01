@@ -15,3 +15,6 @@ android/local.properties
 *.jks
 
 .idea/
+
+# local device screenshots (not shipped)
+.shots/

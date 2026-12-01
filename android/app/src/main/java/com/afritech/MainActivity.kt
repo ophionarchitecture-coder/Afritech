@@ -1,206 +1,176 @@
 package com.afritech
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.Spinner
-import android.widget.TextView
-import java.text.SimpleDateFormat
-import java.util.ArrayDeque
-import java.util.Date
-import java.util.Locale
+import android.view.WindowInsets
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.window.OnBackInvokedDispatcher
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 
 /**
- * Minimal native test UI for the transport layer.
+ * MainActivity — full-screen WebView host for the local AfriChat app.
  *
- * It intentionally uses plain text payloads so framing/dedup/store-and-forward
- * can be exercised on a phone without a second app. This is NOT a private
- * messenger: production payloads must be E2E ciphertext produced elsewhere.
+ * The web app is served from app assets over
+ * `https://appassets.androidplatform.net/www/index.html` (a secure origin), so
+ * WebCrypto, IndexedDB and `viewport-fit=cover` all behave like a real mobile
+ * app. `window.NativeMesh` is the only native surface: opaque bytes + status.
+ *
+ * All crypto stays in the JS layer. The native transport never sees plaintext.
  */
 class MainActivity : Activity(), NativeMesh.Listener {
 
-    private data class PeerEntry(val id: String, val name: String, val transport: String)
+    private lateinit var webView: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var meshStarted = false
 
-    private lateinit var statusView: TextView
-    private lateinit var peerSpinner: Spinner
-    private lateinit var logView: TextView
-    private lateinit var logScroll: ScrollView
-    private lateinit var hostInput: EditText
-    private lateinit var portInput: EditText
-    private lateinit var messageInput: EditText
-
-    private var mesh: NativeMesh? = null
-    private val peerLabels = ArrayList<String>()
-    private val peerEntries = LinkedHashMap<String, PeerEntry>()
-    private val logLines = ArrayDeque<String>()
-    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
-    private var selfTestRan = false
+    companion object {
+        private const val TAG = "AfriWeb"
+        private const val APP_HOST = "appassets.androidplatform.net"
+        private const val APP_URL = "https://appassets.androidplatform.net/www/index.html"
+        private const val REQ_MESH = 1001
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        buildUi()
+        setupWindow()
+        setupWebView()
+        registerBackCallback()
         requestMeshPermissions()
     }
 
-    /* ---------------- UI ---------------- */
+    /* ------------------------------ window ------------------------------ */
 
-    private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+    @Suppress("DEPRECATION")
+    private fun setupWindow() {
+        // Draw behind the bars; insets are forwarded to CSS in applySafeAreaInsets.
+        // API 35+ apps are edge-to-edge already and these setters are no-ops.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.TRANSPARENT
         }
-
-        root.addView(TextView(this).apply {
-            text = "AfriTech Mesh — transport test"
-            textSize = 18f
-            setTypeface(Typeface.DEFAULT_BOLD)
-        })
-
-        root.addView(TextView(this).apply {
-            text = "Plain-text frames for transport testing only. Production payloads must be E2E ciphertext; this screen is not a private chat."
-            textSize = 11f
-            setTextColor(Color.parseColor("#B00020"))
-            setPadding(0, dp(4), 0, dp(6))
-        })
-
-        statusView = TextView(this).apply {
-            text = "starting…"
-            textSize = 12f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, dp(4), 0, dp(6))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
         }
-        root.addView(statusView)
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
 
-        val peerRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        peerSpinner = Spinner(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_item,
-                peerLabels
-            ).apply {
-                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+    /* ------------------------------ WebView ----------------------------- */
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWebView() {
+        // DevTools inspection only for debuggable builds (never for release).
+        val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        WebView.setWebContentsDebuggingEnabled(debuggable)
+
+        assetLoader = WebViewAssetLoader.Builder()
+            .setDomain(APP_HOST)
+            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#080811"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            overScrollMode = View.OVER_SCROLL_NEVER
+
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                allowFileAccess = false
+                allowContentAccess = false
+                mediaPlaybackRequiresUserGesture = true
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                cacheMode = WebSettings.LOAD_DEFAULT
+                textZoom = 100
+                setSupportZoom(false)
+                builtInZoomControls = false
+                displayZoomControls = false
+            }
+
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): Boolean {
+                    val url = request.url
+                    if (url.host == APP_HOST) return false
+                    // Everything else opens outside the app; the bridge is never
+                    // exposed to a remote origin.
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, url))
+                        true
+                    } catch (e: Exception) {
+                        Log.w(TAG, "cannot open external url", e)
+                        true
+                    }
+                }
+            }
+
+            addJavascriptInterface(NativeMeshBridge(applicationContext), "NativeMesh")
+
+            setOnApplyWindowInsetsListener { view, insets ->
+                applySafeAreaInsets(insets)
+                view.onApplyWindowInsets(insets)
             }
         }
-        peerRow.addView(peerSpinner)
-        peerRow.addView(button("Connect") { connectSelectedPeer() })
-        root.addView(peerRow)
 
-        val manualRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        hostInput = EditText(this).apply {
-            hint = "host"
-            setText("127.0.0.1")
-            inputType = InputType.TYPE_CLASS_TEXT
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        portInput = EditText(this).apply {
-            hint = "port"
-            setText(NativeMesh.TCP_PORT.toString())
-            inputType = InputType.TYPE_CLASS_NUMBER
-            layoutParams = LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        manualRow.addView(hostInput)
-        manualRow.addView(portInput)
-        manualRow.addView(button("TCP") { connectTcp() })
-        root.addView(manualRow)
-
-        logView = TextView(this).apply {
-            textSize = 11f
-            typeface = Typeface.MONOSPACE
-            setTextColor(Color.BLACK)
-            setBackgroundColor(Color.parseColor("#F3F3F3"))
-            setPadding(dp(6), dp(6), dp(6), dp(6))
-            setTextIsSelectable(true)
-        }
-        logScroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-            addView(logView)
-        }
-        root.addView(logScroll)
-
-        val messageRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        messageInput = EditText(this).apply {
-            hint = "message (empty = generated test text)"
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        messageRow.addView(messageInput)
-        messageRow.addView(button("Send") { sendMessage() })
-        root.addView(messageRow)
-
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val firstRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        firstRow.addView(button("Self-test") { runSelfTest() }, weightParams())
-        firstRow.addView(button("Discover") {
-            mesh?.discoverWifiPeers()
-            appendLog("Wi-Fi Direct discovery requested")
-        }, weightParams())
-        val secondRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        secondRow.addView(button("Listen") {
-            mesh?.startTcpListener()
-            appendLog("TCP listener requested on :${NativeMesh.TCP_PORT}")
-        }, weightParams())
-        secondRow.addView(button("Clear") { clearLog() }, weightParams())
-        controls.addView(firstRow)
-        controls.addView(secondRow)
-        root.addView(controls)
-
-        setContentView(root)
+        setContentView(webView)
+        webView.loadUrl(APP_URL)
+        webView.requestApplyInsets()
     }
 
-    private fun button(label: String, onClick: () -> Unit): Button = Button(this).apply {
-        text = label
-        setOnClickListener { onClick() }
-    }
-
-    private fun weightParams(): LinearLayout.LayoutParams =
-        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-
-    private fun dp(value: Int): Int = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP,
-        value.toFloat(),
-        resources.displayMetrics
-    ).toInt()
-
-    private fun appendLog(line: String) {
-        runOnUiThread {
-            val stamp = timeFormat.format(Date())
-            logLines.addLast("$stamp $line")
-            while (logLines.size > 200) logLines.removeFirst()
-            logView.text = logLines.joinToString("\n")
-            logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+    /** Push real insets into CSS vars; CSS also uses env(safe-area-inset-*). */
+    private fun applySafeAreaInsets(insets: WindowInsets) {
+        val density = resources.displayMetrics.density.coerceAtLeast(1f)
+        val top: Int
+        val bottom: Int
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            top = (bars.top / density).toInt()
+            bottom = (bars.bottom / density).toInt()
+        } else {
+            @Suppress("DEPRECATION")
+            top = (insets.systemWindowInsetTop / density).toInt()
+            @Suppress("DEPRECATION")
+            bottom = (insets.systemWindowInsetBottom / density).toInt()
         }
+        val js = "(function(){var r=document.documentElement;if(!r)return;" +
+            "r.style.setProperty('--safe-top','${top}px');" +
+            "r.style.setProperty('--safe-bottom','${bottom}px');})();"
+        webView.evaluateJavascript(js, null)
     }
 
-    private fun clearLog() {
-        logLines.clear()
-        logView.text = ""
-    }
-
-    /* ---------------- Permissions ---------------- */
+    /* ---------------------------- permissions --------------------------- */
 
     private fun requiredPermissions(): List<String> {
         val permissions = ArrayList<String>()
@@ -228,7 +198,6 @@ class MainActivity : Activity(), NativeMesh.Listener {
         if (missing.isEmpty()) {
             startMesh()
         } else {
-            appendLog("requesting ${missing.size} permission(s)")
             requestPermissions(missing.toTypedArray(), REQ_MESH)
         }
     }
@@ -244,165 +213,121 @@ class MainActivity : Activity(), NativeMesh.Listener {
             grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED
         }
         if (denied.isNotEmpty()) {
-            appendLog("permissions denied: ${denied.joinToString { it.substringAfterLast('.') }}")
+            Log.w(TAG, "permissions denied: ${denied.joinToString()}")
         }
         startMesh()
     }
 
     private fun startMesh() {
-        if (mesh != null) return
-        val nativeMesh = NativeMesh(applicationContext, this)
-        mesh = nativeMesh
-        nativeMesh.startWifiP2p()
-        nativeMesh.startBle()
-        appendLog("mesh started (Wi-Fi Direct + BLE)")
-        if (!selfTestRan) {
-            selfTestRan = true
-            runSelfTest()
+        if (meshStarted) return
+        meshStarted = true
+        MeshController.init(this)
+        MeshController.addListener(this)
+        MeshController.ensureStarted()
+        dispatch(JSONObject().put("type", "status").toString())
+    }
+
+    /* --------------------------- mesh -> WebView ------------------------ */
+
+    private fun dispatch(json: String) {
+        mainHandler.post {
+            if (!::webView.isInitialized) return@post
+            val quoted = JSONObject.quote(json)
+            webView.evaluateJavascript(
+                "window.NativeMeshDispatch && window.NativeMeshDispatch($quoted);",
+                null
+            )
         }
     }
 
-    /* ---------------- Actions ---------------- */
-
-    private fun addPeer(peerId: String, name: String, transport: String) {
-        val key = "$transport|$peerId"
-        if (peerEntries.containsKey(key)) return
-        peerEntries[key] = PeerEntry(peerId, name, transport)
-        peerLabels.add("$name · $peerId ($transport)")
-        (peerSpinner.adapter as? ArrayAdapter<*>)?.notifyDataSetChanged()
-        appendLog("PEER $name $peerId ($transport)")
+    private fun statusEvent(
+        type: String,
+        peerId: String? = null,
+        transport: String? = null
+    ): String {
+        val base = JSONObject(MeshController.statusJson())
+        base.put("type", type)
+        if (peerId != null) base.put("peerId", peerId)
+        if (transport != null) base.put("transport", transport)
+        return base.toString()
     }
-
-    private fun connectSelectedPeer() {
-        val entry = peerEntries.values.elementAtOrNull(peerSpinner.selectedItemPosition)
-        if (entry == null) {
-            appendLog("no peer selected")
-            return
-        }
-        appendLog("connecting ${entry.name} (${entry.transport})")
-        when (entry.transport) {
-            "wifi" -> mesh?.connectWifiP2p(entry.id)
-            "ble" -> mesh?.connectBle(entry.id)
-            else -> appendLog("unknown transport ${entry.transport}")
-        }
-    }
-
-    private fun connectTcp() {
-        val host = hostInput.text.toString().trim()
-        val port = portInput.text.toString().trim().toIntOrNull() ?: NativeMesh.TCP_PORT
-        if (host.isEmpty()) {
-            appendLog("host required")
-            return
-        }
-        appendLog("TCP connect $host:$port")
-        mesh?.connectTcp(host, port)
-    }
-
-    private fun sendMessage() {
-        val nativeMesh = mesh
-        if (nativeMesh == null) {
-            appendLog("mesh not started")
-            return
-        }
-        var text = messageInput.text.toString().trim()
-        if (text.isEmpty()) {
-            text = "hello from ${Build.MODEL} ${timeFormat.format(Date())}"
-        }
-        val message = nativeMesh.sendToAll(text.toByteArray(Charsets.UTF_8))
-        appendLog("ME [${message.id.take(8)}]: $text")
-        messageInput.setText("")
-    }
-
-    /* ---------------- Self-test ---------------- */
-
-    private fun runSelfTest() {
-        Thread {
-            val results = ArrayList<String>()
-            try {
-                val original = WireMessage.text("self-test payload", "selftest-${System.currentTimeMillis()}")
-                val buffer = java.io.ByteArrayOutputStream()
-                FrameCodec.write(buffer, original)
-                val decoded = FrameCodec.read(java.io.ByteArrayInputStream(buffer.toByteArray()))
-                results.add(
-                    if (decoded != null && decoded.id == original.id &&
-                        decoded.payload.contentEquals(original.payload)
-                    ) "framing OK" else "framing FAIL"
-                )
-
-                val store = MeshStore(applicationContext)
-                val duplicateId = "selftest-dup-${System.currentTimeMillis()}"
-                val first = store.markSeen(duplicateId)
-                val second = store.markSeen(duplicateId)
-                results.add(if (first && !second) "dedup OK" else "dedup FAIL")
-
-                val queuedId = "selftest-queue-${System.currentTimeMillis()}"
-                store.enqueue("selftest-peer", WireMessage.text("queued", queuedId))
-                val drained = store.drain("selftest-peer")
-                results.add(if (drained.any { it.id == queuedId }) "outbox OK" else "outbox FAIL")
-
-                val payload = ByteArray(100) { (it % 251).toByte() }
-                val chunks = BleChunkCodec.chunk(7, payload)
-                val assembler = BleAssembler()
-                var assembled: ByteArray? = null
-                for (chunk in chunks) assembled = assembler.add(chunk) ?: assembled
-                results.add(
-                    if (assembled != null && assembled.contentEquals(payload)) {
-                        "ble-chunks OK (${chunks.size})"
-                    } else {
-                        "ble-chunks FAIL"
-                    }
-                )
-            } catch (e: Exception) {
-                results.add("EXCEPTION ${e.javaClass.simpleName}: ${e.message}")
-            }
-            val pass = results.isNotEmpty() && results.all { it.contains("OK") }
-            val line = "SELFTEST ${if (pass) "PASS" else "FAIL"}: ${results.joinToString("; ")}"
-            Log.i("AfriMesh", line)
-            appendLog(line)
-        }.start()
-    }
-
-    /* ---------------- NativeMesh.Listener ---------------- */
 
     override fun onStatus(message: String) {
-        Log.i("AfriMesh", "STATUS $message")
-        runOnUiThread { statusView.text = message }
-        appendLog(message)
+        dispatch(JSONObject().put("type", "status").put("message", message).toString())
     }
 
     override fun onPeerFound(peerId: String, name: String, transport: String) {
-        runOnUiThread { addPeer(peerId, name, transport) }
+        dispatch(
+            JSONObject()
+                .put("type", "peerFound")
+                .put("peerId", peerId)
+                .put("name", name)
+                .put("transport", transport)
+                .toString()
+        )
     }
 
     override fun onConnected(peerId: String, transport: String) {
-        runOnUiThread { statusView.text = "connected: $peerId ($transport)" }
-        appendLog("CONNECTED $peerId ($transport)")
+        dispatch(statusEvent("connected", peerId, transport))
     }
 
     override fun onDisconnected(peerId: String) {
-        appendLog("DISCONNECTED $peerId")
+        dispatch(JSONObject().put("type", "disconnected").put("peerId", peerId).toString())
     }
 
     override fun onMessage(peerId: String, message: WireMessage) {
-        val text = String(message.payload, Charsets.UTF_8)
-        val shown = if (printable(text)) text else "<${message.payload.size} bytes>"
-        appendLog("RX $peerId [${message.id.take(8)}]: $shown")
+        val json = JSONObject()
+            .put("type", "message")
+            .put("peerId", peerId)
+            .put("id", message.id)
+            .put("kind", message.kind)
+            .put("data", OpaqueCodec.toBase64(message.payload))
+        dispatch(json.toString())
     }
 
     override fun onError(where: String, error: String) {
-        appendLog("ERROR $where: $error")
+        dispatch(
+            JSONObject()
+                .put("type", "error")
+                .put("where", where)
+                .put("error", error)
+                .toString()
+        )
     }
 
-    private fun printable(text: String): Boolean =
-        text.all { it == '\n' || it == '\t' || it.code in 32..126 }
+    /* ------------------------------- back ------------------------------- */
+
+    private fun handleBack() {
+        if (!::webView.isInitialized) return
+        webView.evaluateJavascript(
+            "(window.AfriChatBack && window.AfriChatBack()) ? 'true' : 'false'"
+        ) { result ->
+            val handled = result == "true" || result == "\"true\""
+            if (!handled) {
+                if (webView.canGoBack()) webView.goBack() else finish()
+            }
+        }
+    }
+
+    /** Android 13+: OnBackInvokedDispatcher replaces onBackPressed(). */
+    private fun registerBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT
+        ) { handleBack() }
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        handleBack()
+    }
 
     override fun onDestroy() {
-        mesh?.stop()
-        mesh = null
+        MeshController.removeListener(this)
+        if (isFinishing && ::webView.isInitialized) {
+            webView.removeJavascriptInterface("NativeMesh")
+            webView.destroy()
+        }
         super.onDestroy()
-    }
-
-    companion object {
-        private const val REQ_MESH = 1001
     }
 }
