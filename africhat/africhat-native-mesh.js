@@ -212,7 +212,7 @@
       try {
         await vault.putMessage(Object.assign({}, plain, {
           peerId,
-          conversation_id: plain.conversation_id || ("direct:native:" + peerId),
+          conversation_id: ("direct:native:" + peerId),
           direction: "in",
           status: "received",
           transport,

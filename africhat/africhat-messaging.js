@@ -108,14 +108,31 @@
   }
 
   /* -------------------------- conversation list ------------------------ */
+  /* Canonical thread key: one thread per native peer; incoming + outgoing merge. */
+  const NATIVE_PREFIX = "direct:native:";
+  function threadKey(m) {
+    const cid = m.conversation_id || "";
+    if (cid.startsWith(NATIVE_PREFIX)) {
+      const pid = m.peerId || m.recipient || m.sender || cid.slice(NATIVE_PREFIX.length);
+      // Only re-canonicalize when we have a real native peer id; keep app-level
+      // contacts that aren't native peers intact.
+      if (m.peerId) return NATIVE_PREFIX + m.peerId;
+    }
+    return cid;
+  }
+  const msgTs = (m) => (+new Date(m.created_at || m.createdAt || m.ts) || m.ts || 0);
+
   async function renderConversationList() {
     if (!el.list) return;
     const msgs = await store.listMessages(null).catch(() => []);
     const byConv = new Map();
     for (const m of msgs) {
-      if (!byConv.has(m.conversation_id)) byConv.set(m.conversation_id, []);
-      byConv.get(m.conversation_id).push(m);
+      const key = threadKey(m);
+      if (!key) continue;
+      if (!byConv.has(key)) byConv.set(key, []);
+      byConv.get(key).push(m);
     }
+    for (const list of byConv.values()) list.sort((a, b) => msgTs(a) - msgTs(b));
     el.list.replaceChildren();
     if (!byConv.size) {
       notice(el.list, "No conversations yet. Tap a nearby peer or open the standalone P2P chat.");
@@ -166,7 +183,10 @@
   /* ----------------------------- messages ------------------------------ */
   async function renderMessages(cid) {
     if (!el.messages) return;
-    const rows = await store.listMessages(cid).catch(() => []);
+    /* Merge every message for this canonical thread key (one thread per peer). */
+    const all = await store.listMessages(null).catch(() => []);
+    let rows = all.filter(m => threadKey(m) === cid);
+    rows.sort((a, b) => msgTs(a) - msgTs(b));
     el.messages.replaceChildren();
     if (!rows.length) { notice(el.messages, "No messages yet.", true); return; }
     const me = selfId();
@@ -205,7 +225,7 @@
 
   function openNativePeer(peer) {
     activePeer = peer.peerId;
-    activeConversation = `direct:native:${peer.peerId}`;
+    activeConversation = nativeConversation(peer.peerId);
     setThreadHeader("Native peer", `${peer.label} · ECDH handshake ${peer.verified ? "verified" : "in progress"}`);
     el.input.disabled = false; el.send.disabled = false;
     el.hint.textContent = "Messages are sealed with this peer's ECDH key before the transport sees them.";
@@ -316,6 +336,11 @@
     dialog.dataset.peerId = peerId;
   }
 
+  /* One thread per peer: incoming native messages ALWAYS merge into the same
+     canonical conversation as outgoing, regardless of any conversation_id the
+     peer chose to send. */
+  const nativeConversation = (peerId) => `direct:native:${peerId}`;
+
   /* ----------------------------- composer ------------------------------ */
   el.composer.addEventListener("submit", async e => {
     e.preventDefault();
@@ -408,7 +433,12 @@
     const message = detail.message;
     if (!message || !message.id) return;
     const msg = Object.assign({}, message);
-    if (!msg.conversation_id) {
+    if (detail.peerId) msg.peerId = detail.peerId;
+    /* Canonical single thread per native peer: always merge in/out by peerId,
+       ignoring any conversation_id the peer sent. */
+    if (detail.peerId) {
+      msg.conversation_id = nativeConversation(detail.peerId);
+    } else if (!msg.conversation_id) {
       const pair = [selfId(), msg.sender || "peer"].sort();
       msg.conversation_id = "direct:" + pair.join(":");
     }
