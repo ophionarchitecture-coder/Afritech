@@ -105,6 +105,11 @@ class MainActivity : Activity(), NativeMesh.Listener {
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 cacheMode = WebSettings.LOAD_DEFAULT
                 textZoom = 100
+                // Respect the <meta name="viewport"> tag; report the true ~360px
+                // portrait CSS width instead of a 980px desktop viewport.
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                // Lock scale: no pinch-zoom / double-tap zoom; layout is designed for 360px.
                 setSupportZoom(false)
                 builtInZoomControls = false
                 displayZoomControls = false
