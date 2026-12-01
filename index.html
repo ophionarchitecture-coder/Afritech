@@ -158,7 +158,7 @@
             <form class="chat-search-form" id="afcUserSearchForm"><label class="sr-only" for="afcUserSearch">Find a contact</label><input id="afcUserSearch" type="search" placeholder="Find local contact / username" autocomplete="off"><button class="btn btn-quiet" type="submit">Find</button></form>
             <div class="chat-results" id="afcUserResults" aria-live="polite"><p class="chat-empty">Add contacts via QR/local card, or use standalone P2P chat to connect a peer.</p></div>
             <button class="afc-contact-launch" id="afcOpenContacts" type="button" aria-haspopup="dialog" aria-controls="afcContactsDialog"><span class="afc-contact-launch-icon" aria-hidden="true">⌗</span><span><strong>Contacts &amp; QR</strong><small>Exchange cards · saved on this device</small></span><span class="afc-contact-launch-arrow" aria-hidden="true">›</span></button>
-            <div class="chat-list-heading">Nearby native peers</div><div class="chat-live-contacts" id="afcNearbyPeers" aria-live="polite"><p class="chat-empty">No native peer connected.</p></div>
+            <div class="chat-list-heading">Nearby native peers <button class="afc-discover-btn" id="afcDiscover" type="button" title="Scan for BLE / Wi-Fi Direct peers">⟳ Discover</button></div><div class="chat-live-contacts" id="afcNearbyPeers" aria-live="polite"><p class="chat-empty">No native peer connected.</p></div>
             <div class="chat-list-heading">Your conversations</div><div class="chat-live-contacts" id="afcConversationList"><p class="chat-empty">Your conversations will appear here.</p></div>
           </aside>
           <section class="chat-live-window" id="afcThreadView" aria-label="Conversation">
@@ -201,6 +201,24 @@
               <button class="btn btn-quiet" id="afcInfoDiagnostics" type="button">Open native diagnostics</button>
               <a class="btn btn-quiet" href="africhat/africhat-p2p-chat.html">Standalone P2P chat</a>
             </div>
+          </div>
+        </dialog>
+        <dialog class="afc-info-dialog afc-verify-dialog" id="afcVerifyDialog" aria-labelledby="afcVerifyTitle">
+          <div class="afc-info-head">
+            <div><span class="eyebrow">OUT-OF-BAND CHECK</span><h2 id="afcVerifyTitle">Verify safety number</h2></div>
+            <button class="afc-dialog-close" id="afcVerifyClose" type="button" aria-label="Close verify">×</button>
+          </div>
+          <div class="afc-info-body">
+            <div class="afc-info-status"><span class="afc-pill-dot online"></span><strong id="afcVerifyPeer">Peer</strong></div>
+            <p class="afc-info-note" id="afcVerifyPeerId"></p>
+            <div class="afc-emoji-fp" id="afcVerifyEmoji" aria-label="4-emoji safety fingerprint"></div>
+            <p>Compare the <b>4 emoji</b> (or the safety number) with your peer <b>over a trusted channel</b>. They match only if both hold the same keys — detects a machine-in-the-middle at setup.</p>
+            <div class="afc-verify-safety" id="afcVerifySafety"></div>
+            <p class="afc-verify-warn" id="afcVerifyWarn" hidden role="alert">⚠️ This contact's key changed. Re-verify before trusting it.</p>
+            <div class="afc-info-actions">
+              <button class="btn btn-quiet" id="afcVerifyMark" type="button">Mark verified</button>
+            </div>
+            <p class="afc-info-note">Not a guarantee. Verification only means you confirmed keys match out-of-band.</p>
           </div>
         </dialog>
         <div class="feature-strip"><div><span class="tile-icon purple">◌</span><strong>Direct conversations</strong><small>Local-first, end-to-end encrypted P2P.</small></div><div><span class="tile-icon gold">↔</span><strong>Offline outbox</strong><small>Queued on this device until reconnected.</small></div><div><span class="tile-icon green">⌁</span><strong>Mesh honesty</strong><small>Basic relay; not guaranteed multi-hop; native mesh separate.</small></div></div>

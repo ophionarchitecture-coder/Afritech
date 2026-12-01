@@ -503,3 +503,28 @@ body[data-theme='soft']  { --app-overlay: rgba(23,24,32,.82); }
 }
 
 
+
+
+/* ---- nearby peer verification + discovery ---- */
+.afc-verify-btn {
+  min-height: 32px; padding: 4px 8px; margin-left: 4px; flex: 0 0 auto;
+  border: 1px solid rgba(255,213,47,.22); border-radius: 8px;
+  background: rgba(255,213,47,.08); color: var(--gold, #d6a84b);
+  font-size: 9px; font-weight: 700; white-space: nowrap;
+}
+.afc-discover-btn {
+  min-height: 30px; padding: 3px 8px; margin-left: auto; flex: 0 0 auto;
+  border: 1px solid var(--border, #2a283a); border-radius: 8px;
+  background: rgba(255,255,255,.04); color: var(--gold, #d6a84b);
+  font-size: 9px; font-weight: 700;
+}
+.afc-discovered { border-style: dashed; }
+.chat-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.afc-emoji-fp { display: flex; gap: 8px; justify-content: center; padding: 10px; border: 1px solid var(--border,#2a283a); border-radius: 12px; background: rgba(255,255,255,.03); }
+.afc-emoji { font-size: 26px; line-height: 1.2; }
+.afc-verify-safety { font-family: ui-monospace, monospace; font-size: 11px; line-height: 1.7; letter-spacing: .03em; color: var(--muted,#9a97ab); padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.25); overflow-wrap: anywhere; }
+.afc-verify-warn { color: #ff8a8a !important; font-weight: 600; }
+@media (max-width: 767px) {
+  .afc-verify-btn { min-height: 44px; min-width: 44px; }
+  .afc-discover-btn { min-height: 44px; min-width: 44px; }
+}

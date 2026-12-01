@@ -240,7 +240,80 @@
       b.append(avatar, copy, action);
       b.addEventListener("click", () => openNativePeer(peer));
       el.nearby.appendChild(b);
+
+      /* safety-number verification */
+      const verify = document.createElement("button");
+      verify.type = "button";
+      verify.className = "afc-verify-btn";
+      verify.textContent = "✓ verify";
+      verify.title = "Verify 4-emoji safety fingerprint";
+      verify.addEventListener("click", (e) => { e.stopPropagation(); openVerify(peer.peerId, peer.label); });
+      b.appendChild(verify);
     }
+
+    /* discovered (not-yet-connected) nearby peers with one-tap connect */
+    for (const d of discoveredPeers) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chat-user-result afc-discovered";
+      const avatar = document.createElement("span");
+      avatar.className = "conversation-avatar";
+      avatar.textContent = d.transport === "ble" ? "B" : "W";
+      const copy = document.createElement("span");
+      copy.className = "conversation-copy";
+      const name = document.createElement("strong");
+      name.textContent = d.name || "Nearby device";
+      const small = document.createElement("small");
+      small.textContent = `${d.peerId} · ${d.transport === "ble" ? "Direct BLE" : "Wi-Fi Direct"}`;
+      copy.append(name, small);
+      const action = document.createElement("span");
+      action.className = "chat-user-action";
+      action.textContent = "Connect ›";
+      b.append(avatar, copy, action);
+      b.addEventListener("click", () => connectDiscovered(d));
+      el.nearby.appendChild(b);
+    }
+  }
+
+  let discoveredPeers = [];
+
+  function connectDiscovered(d) {
+    const api = window.NativeMesh;
+    if (!api) return;
+    try {
+      if (d.transport === "ble" && api.connectBle) api.connectBle(d.peerId);
+      else if (api.connectWifi) api.connectWifi(d.peerId);
+    } catch (e) { showToast("connect failed: " + (e && e.message)); }
+  }
+
+  function discoverNearby() {
+    const api = window.NativeMesh;
+    if (!api || !api.discover) { showToast("Native discovery only in the Android app."); return; }
+    api.discover();
+    showToast("Scanning for nearby BLE / Wi-Fi Direct peers…");
+  }
+
+  async function openVerify(peerId, label) {
+    const dialog = document.getElementById("afcVerifyDialog");
+    if (!dialog) return;
+    const vault = window.AfriChatVault;
+    let contact = null;
+    try { contact = vault ? await vault.getContact(peerId) : null; } catch (e) {}
+    const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
+    set("afcVerifyPeer", label || peerId);
+    set("afcVerifyPeerId", peerId);
+    const emoji = (contact && contact.emojiFingerprint) || [];
+    const emojiBox = document.getElementById("afcVerifyEmoji");
+    if (emojiBox) emojiBox.replaceChildren(...(emoji.length ? emoji : ["·"]).map(e => {
+      const s = document.createElement("span"); s.className = "afc-emoji"; s.textContent = e; return s;
+    }));
+    set("afcVerifySafety", (contact && contact.safetyNumber) || "Complete the handshake first.");
+    const verifiedBtn = document.getElementById("afcVerifyMark");
+    if (verifiedBtn) verifiedBtn.textContent = contact && contact.verified ? "Verified ✓ (tap to clear)" : "Mark verified";
+    const warn = document.getElementById("afcVerifyWarn");
+    if (warn) warn.hidden = !(contact && contact.keyChanged);
+    try { dialog.showModal(); } catch (e) { dialog.setAttribute("open", ""); }
+    dialog.dataset.peerId = peerId;
   }
 
   /* ----------------------------- composer ------------------------------ */
@@ -315,6 +388,14 @@
   document.addEventListener("africhat:native-status", (event) => {
     const detail = event.detail || {};
     nativePeers = Array.isArray(detail.peers) ? detail.peers : [];
+    if (detail.discovered) {
+      const d = detail.discovered;
+      const peerId = d.peerId;
+      if (peerId && !nativePeers.some(p => p.peerId === peerId)) {
+        if (!discoveredPeers.some(x => x.peerId === peerId)) discoveredPeers.push(d);
+        else discoveredPeers = discoveredPeers.map(x => x.peerId === peerId ? Object.assign({}, x, d) : x);
+      }
+    }
     renderNearby(nativePeers);
     networkStatus();
     if (nativePeers.length && el.delivery) {
@@ -361,4 +442,25 @@
   networkStatus();
   renderConversationList();
   renderNearby([]);
+
+  /* discovery + safety verification wiring */
+  document.getElementById("afcDiscover")?.addEventListener("click", discoverNearby);
+  document.getElementById("afcVerifyMark")?.addEventListener("click", async () => {
+    const dialog = document.getElementById("afcVerifyDialog");
+    const peerId = dialog ? dialog.dataset.peerId : null;
+    const vault = window.AfriChatVault;
+    if (!peerId || !vault) return;
+    const current = await vault.getContact(peerId).catch(() => null);
+    const next = !(current && current.verified);
+    await vault.setContactVerified(peerId, next);
+    const btn = document.getElementById("afcVerifyMark");
+    if (btn) btn.textContent = next ? "Verified ✓ (tap to clear)" : "Mark verified";
+    const warn = document.getElementById("afcVerifyWarn");
+    if (warn) warn.hidden = next;
+    renderConversationList();
+  });
+  document.getElementById("afcVerifyClose")?.addEventListener("click", () => {
+    const dialog = document.getElementById("afcVerifyDialog");
+    try { if (dialog && dialog.close) dialog.close(); else if (dialog) dialog.removeAttribute("open"); } catch (e) {}
+  });
 })();

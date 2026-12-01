@@ -1,13 +1,13 @@
-# AfriChat on Android — WebView app + native mesh transport
+# AfriChat on Android Ã¢â‚¬â€ WebView app + native mesh transport
 
 **Status (verified 2026-12-01): the app now runs the real AfriChat web UI
 full-screen in a WebView, and messages are sealed in the WebView with
-ECDH P-256 → AES-GCM-256 before being handed to the native transport as opaque
+ECDH P-256 Ã¢â€ â€™ AES-GCM-256 before being handed to the native transport as opaque
 bytes. End-to-end encrypted frame exchange was verified on a real phone against
 a PC peer. Wi-Fi Direct and BLE are implemented but still need a second physical
 Android device to prove end-to-end.**
 
-Verified on a TECNO LE6 (Android 11 / API 30, 360 × 820 CSS px):
+Verified on a TECNO LE6 (Android 11 / API 30, 360 Ãƒâ€” 820 CSS px):
 
 | Check | Result |
 | --- | --- |
@@ -15,34 +15,34 @@ Verified on a TECNO LE6 (Android 11 / API 30, 360 × 820 CSS px):
 | Install + cold launch | Success, `com.afritech/.MainActivity` resumed, no crash |
 | Mobile shell at 360 px | Sidebar hidden, 5-tab bottom bar, no horizontal scroll |
 | AfriChat page share of screen | **85%** (list/thread), no tap target below 44 px |
-| List → thread → back flow | Thread covers the viewport; Android Back closes it first |
+| List Ã¢â€ â€™ thread Ã¢â€ â€™ back flow | Thread covers the viewport; Android Back closes it first |
 | Mesh & Encryption sheet | Opens, shows live transport/peer/E2E status |
 | In-app self-test (`DiagnosticsActivity`) | **PASS**: framing, dedup, outbox, BLE chunking |
-| ECDH handshake phone ↔ PC | `HANDSHAKE OK`, both sides derive the same AES-GCM-256 key |
-| Phone → PC message | PC logs `CIPHERTEXT OK` + plaintext only after decrypt |
-| PC → phone message | Rendered with `TCP link` + `Verified E2E` badges |
-| Duplicate frame | Native layer logged `DUP … dropped`; UI showed one copy |
+| ECDH handshake phone Ã¢â€ â€ PC | `HANDSHAKE OK`, both sides derive the same AES-GCM-256 key |
+| Phone Ã¢â€ â€™ PC message | PC logs `CIPHERTEXT OK` + plaintext only after decrypt |
+| PC Ã¢â€ â€™ phone message | Rendered with `TCP link` + `Verified E2E` badges |
+| Duplicate frame | Native layer logged `DUP Ã¢â‚¬Â¦ dropped`; UI showed one copy |
 | Chat while diagnostics is open | Works (WebView JS keeps running behind the activity) |
 
 Not yet verified: **Wi-Fi Direct group formation between two phones**, **BLE GATT
-between two phones**, multi-hop relay, history re-sync, and background operation.
+between two phones**, multi-hop relay, and history re-sync. (Background operation is now `MeshService`, unverified on two devices.)
 Those require a second device and are listed as untested below.
 
 ## How it fits together
 
 ```
-┌────────────────────────── WebView (local assets, https origin) ─────────────────────────┐
-│  index.html + afritech-ui.css + africhat/*.js                                            │
-│    AfriChatP2P          WebCrypto: ECDH P-256, AES-GCM-256, canonical AAD                │
-│    africhat-native-mesh ECDH hello/hello-ack, seal → base64, open ← base64               │
-│    africhat-mobile      two-view flow, bottom nav, info sheet, status pill, badges       │
-└───────────────────────────────────────┬─────────────────────────────────────────────────┘
-                                        │ window.NativeMesh (JavascriptInterface)
-┌───────────────────────────────────────┴─────────────────────────────────────────────────┐
-│  NativeMeshBridge   send(peerId, kind, base64) · status() · connectTcp() · diagnostics  │
-│  MeshController     single process-wide NativeMesh + listener fan-out                   │
-│  Mesh / Wire        TCP length-prefixed frames, BLE chunking, outbox, dedup             │
-└─────────────────────────────────────────────────────────────────────────────────────────┘
+Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ WebView (local assets, https origin) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â
+Ã¢â€â€š  index.html + afritech-ui.css + africhat/*.js                                            Ã¢â€â€š
+Ã¢â€â€š    AfriChatP2P          WebCrypto: ECDH P-256, AES-GCM-256, canonical AAD                Ã¢â€â€š
+Ã¢â€â€š    africhat-native-mesh ECDH hello/hello-ack, seal Ã¢â€ â€™ base64, open Ã¢â€ Â base64               Ã¢â€â€š
+Ã¢â€â€š    africhat-mobile      two-view flow, bottom nav, info sheet, status pill, badges       Ã¢â€â€š
+Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ
+                                        Ã¢â€â€š window.NativeMesh (JavascriptInterface)
+Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â´Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â
+Ã¢â€â€š  NativeMeshBridge   send(peerId, kind, base64) Ã‚Â· status() Ã‚Â· connectTcp() Ã‚Â· diagnostics  Ã¢â€â€š
+Ã¢â€â€š  MeshController     single process-wide NativeMesh + listener fan-out                   Ã¢â€â€š
+Ã¢â€â€š  Mesh / Wire        TCP length-prefixed frames, BLE chunking, outbox, dedup             Ã¢â€â€š
+Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ
 ```
 
 - **`MainActivity`** hosts a full-screen `WebView` and serves the web app through
@@ -57,7 +57,7 @@ Those require a second device and are listed as untested below.
   duplicate BLE / Wi-Fi Direct callbacks.
 - **`DiagnosticsActivity`** is the transport test screen (framing, dedup, outbox,
   BLE chunking, manual TCP connect). It is opened from the "Mesh & Encryption
-  Info" sheet and sends **plain text on purpose** — it is a transport test, not a
+  Info" sheet and sends **plain text on purpose** Ã¢â‚¬â€ it is a transport test, not a
   messenger.
 
 ## Web assets
@@ -122,7 +122,7 @@ node ..\tools\peer-e2e-test.js      # automated: decrypts, replies, resends (ded
 node ..\tools\peer-server.js        # interactive: type a line to send an encrypted message
 ```
 
-Then in the app: **AfriChat → Mesh & Encryption Info → Open native diagnostics →
+Then in the app: **AfriChat Ã¢â€ â€™ Mesh & Encryption Info Ã¢â€ â€™ Open native diagnostics Ã¢â€ â€™
 TCP** (host `127.0.0.1`, port `8988` already filled in), press Back, and send a
 message to the nearby peer. The peer prints the decrypted text and replies with a
 sealed message that appears with `Verified E2E`.
@@ -144,12 +144,16 @@ provides `WebViewAssetLoader`.
 ## What is still missing
 
 1. **Two-device proof** for Wi-Fi Direct and BLE (implemented, unverified).
-2. **Multi-hop relay / TTL / gossip** — direct links plus the outbox only.
+2. **Multi-hop relay / TTL / gossip** Ã¢â‚¬â€ direct links plus the outbox only.
 3. **History re-sync** beyond the pending outbox (no want/have exchange).
-4. **Safety-number verification UI** - `safetyNumber` + 4-emoji fingerprint + `keyChanged`
-   are stored and `setContactVerified()` exists; no dedicated verification modal
-   yet. (Key persistence itself is done - see `africhat-vault.js`.)
-5. **Background operation** (foreground service) and Room/SQLite persistence.
+4. **Safety-number verification UI** - a 4-emoji + safety-number verification
+   modal ships (`afcVerifyDialog`); `safetyNumber`, `emojiFingerprint`,
+   `keyChanged`, `setContactVerified()` are stored in `africhat-vault.js`.
+   Out-of-band confirmation is still up to the user; not audited.
+5. **Two-device proof** + Room/SQLite persistence - `MeshService`
+   (foregroundServiceType="connectedDevice", "AfriChat Offline Mesh Active")
+   keeps the process + transport alive when backgrounded; whether delivery
+   actually completes while backgrounded on two devices is unverified.
 6. **Crypto audit** and review of the bridge surface before any real use.
 
 ## Files present

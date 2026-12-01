@@ -17,8 +17,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <!-- optional background mesh (add ForegroundService + runtime perms when implemented) -->
+    <!-- optional background mesh -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- connectedDevice FGS on Android 14+ needs this + a matching runtime perm -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- hardware optional -->
     <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
@@ -46,7 +48,10 @@
             android:exported="false"
             android:label="Transport diagnostics"
             android:configChanges="orientation|screenSize|keyboardHidden" />
-        <!-- foreground service for store-and-forward mesh (implement + register when ready):
-             <service android:name=".MeshService" android:exported="false" android:foregroundServiceType="connectedDevice"/> -->
+        <!-- foreground service for store-and-forward mesh -->
+        <service
+            android:name=".MeshService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
     </application>
 </manifest>

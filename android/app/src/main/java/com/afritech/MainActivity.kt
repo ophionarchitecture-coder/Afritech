@@ -224,6 +224,8 @@ class MainActivity : Activity(), NativeMesh.Listener {
         MeshController.init(this)
         MeshController.addListener(this)
         MeshController.ensureStarted()
+        // Keep discovery + delivery alive when the screen locks / app backgrounded.
+        MeshService.start(this)
         dispatch(JSONObject().put("type", "status").toString())
     }
 
