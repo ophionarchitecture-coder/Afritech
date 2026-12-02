@@ -1,5 +1,5 @@
 /* ============================================================================
- * AfriChat Vault — persistent on-device storage (IndexedDB `africhat_vault_v1`)
+ * AfriChat Vault â€” persistent on-device storage (IndexedDB `africhat_vault_v1`)
  * ----------------------------------------------------------------------------
  * Fixes the "per-page-load identity" limitation: the ECDH P-256 keypair, paired
  * peer public keys, safety numbers and decrypted message history survive app
@@ -232,8 +232,8 @@
   }
 
   const EMOJI = [
-    "🦁", "🌍", "🌻", "🌊", "🔥", "⚡", "🌙", "⭐",
-    "🌵", "🌴", "🦓", "🦅", "🐢", "🐬", "🌋", "🎋"
+    "ðŸ¦", "ðŸŒ", "ðŸŒ»", "ðŸŒŠ", "ðŸ”¥", "âš¡", "ðŸŒ™", "â­",
+    "ðŸŒµ", "ðŸŒ´", "ðŸ¦“", "ðŸ¦…", "ðŸ¢", "ðŸ¬", "ðŸŒ‹", "ðŸŽ‹"
   ];
 
   /** 4-emoji safety fingerprint; both peers compute the same one. */
@@ -440,13 +440,21 @@
   }
 
   /** Conversations, newest first, one per peer/conversation. */
+  /** One thread per canonical key. Native peers always merge into
+      `direct:native:<peerId>` regardless of any peer-sent conversation_id. */
+  function canonicalThreadKey(m) {
+    const cid = m.conversation_id || "";
+    if (cid.startsWith("direct:native:") && m.peerId) return "direct:native:" + m.peerId;
+    return cid || m.peerId;
+  }
+
   async function listThreads() {
     const all = (await rawAll(STORE_MESSAGES)).sort(messageCmp);
     const map = new Map();
     for (const m of all) {
-      const key = m.conversation_id || m.peerId;
+      const key = canonicalThreadKey(m);
       if (!key) continue;
-      map.set(key, m);
+      map.set(key, m); // newest wins (sorted ascending)
     }
     return [...map.entries()].map(([key, last]) => ({ key, conversation_id: key, last }))
       .sort((a, b) => (b.last.ts || 0) - (a.last.ts || 0));
