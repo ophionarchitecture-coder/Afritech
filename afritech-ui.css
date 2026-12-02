@@ -1,5 +1,5 @@
 /* ============================================================================
-   AfriTech — UI/UX polish layer (loads after style.css + africhat CSS)
+   AfriTech Ã¢â‚¬â€ UI/UX polish layer (loads after style.css + africhat CSS)
    ----------------------------------------------------------------------------
    HONEST: cannot visually verify in this environment; structural + accessibility
    improvements, not a guarantee. Doesn't change app logic. Respects
@@ -528,3 +528,59 @@ body[data-theme='soft']  { --app-overlay: rgba(23,24,32,.82); }
   .afc-verify-btn { min-height: 44px; min-width: 44px; }
   .afc-discover-btn { min-height: 44px; min-width: 44px; }
 }
+
+/* =====================  MOBILE USABILITY PASS @360x820  =====================
+   Comfortable stacked cards, full-width/thumb-zone actions, legible text,
+   >=44px targets, no horizontal overflow, keyboard-aware composer. Desktop
+   rules above are untouched (everything here is inside max-width:767px). */
+@media (max-width: 767px) {
+  /* readable baseline; stop iOS/Android auto-zoom */
+  body { font-size: 16px; }
+
+  /* decorative art never pushes layout sideways */
+  .africa-art { overflow: hidden; max-width: 100%; }
+  .africa-art .orbit, .africa-art .spark { pointer-events: none; }
+
+  /* comfortable padding + cleanly stacked cards */
+  .panel, .home-card, .module-card, .security-card, .stat-card, .afriid-card { padding: 14px; }
+  .main-area { padding-left: 12px; padding-right: 12px; }
+
+  /* setting rows stack vertically with space */
+  .setting-row {
+    flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    gap: 10px; padding: 14px 0; min-height: 44px;
+  }
+  .setting-row > :last-child { margin-left: 0; }
+  .setting-row .btn, .setting-row .text-button, .setting-row .coming-badge { margin-left: 0; }
+
+  /* full-width primary actions in the thumb zone */
+  .panel .btn-primary, .settings-panel .btn-primary, .page .btn-primary { width: 100%; }
+
+  /* >=44px tap targets everywhere */
+  .icon-button, .profile-chip, .text-button, .nav-item, .mobile-tab-item,
+  .btn, .theme-choice, .conversation-item, .chat-user-result, .mobile-more-item,
+  .afc-dialog-close, .afc-back, .afc-transport-pill, .afc-info-bar {
+    min-height: 44px; min-width: 44px;
+  }
+  .icon-button { width: 44px; height: 44px; }
+  .profile-chip { min-width: 44px; min-height: 44px; }
+  .mobile-tab-item { min-width: 0; min-height: 48px; }
+
+  /* legible text floors */
+  .muted, .page-intro p, .setting-row small, .module-card small { font-size: 12px; }
+  .msg-badge { font-size: 9px; }
+  .app-footer { font-size: 11px; }
+
+  /* keyboard-aware sticky composer (Android adjustResize + IME inset + dvh) */
+  body.afc-thread-open .chat-live-composer {
+    bottom: var(--keyboard-height, 0px);
+    padding-bottom: calc(10px + max(env(safe-area-inset-bottom), var(--safe-bottom, 0px)));
+  }
+  .chat-live-window { height: calc(100dvh - var(--keyboard-height, 0px)); }
+  /* keep scrollable lists above the keyboard */
+  #afcMessages { padding-bottom: calc(12px + var(--keyboard-height, 0px)); }
+}
+
+/* sr-only labels stay hidden */
+.sr-only { min-width: 1px !important; min-height: 1px !important; }
+@media (max-width: 767px) { .africa-art { display: none; } }

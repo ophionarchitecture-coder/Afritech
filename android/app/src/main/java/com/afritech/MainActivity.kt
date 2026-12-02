@@ -3,6 +3,7 @@ package com.afritech
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -25,7 +26,7 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
 /**
- * MainActivity — full-screen WebView host for the local AfriChat app.
+ * MainActivity ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â full-screen WebView host for the local AfriChat app.
  *
  * The web app is served from app assets over
  * `https://appassets.androidplatform.net/www/index.html` (a secure origin), so
@@ -143,11 +144,15 @@ class MainActivity : Activity(), NativeMesh.Listener {
 
             setOnApplyWindowInsetsListener { view, insets ->
                 applySafeAreaInsets(insets)
+                applyKeyboardInset(view, insets)
                 view.onApplyWindowInsets(insets)
             }
         }
 
         setContentView(webView)
+        // clear stale cache + unregister stale service worker when version increases
+        clearCacheOnVersionUpgrade()
+
         webView.loadUrl(APP_URL)
         webView.requestApplyInsets()
     }
@@ -175,6 +180,56 @@ class MainActivity : Activity(), NativeMesh.Listener {
         webView.evaluateJavascript(js, null)
     }
 
+    /**
+     * Edge-to-edge + adjustResize: when the soft keyboard opens, shrink the
+     * WebView by the IME height so the keyboard can never cover the message
+     * input / sticky composer. (`windowSoftInputMode=adjustResize`.)
+     */
+    private fun applyKeyboardInset(view: View, insets: WindowInsets) {
+        val density = resources.displayMetrics.density.coerceAtLeast(1f)
+        val imeHeight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            (insets.getInsets(WindowInsets.Type.ime()).bottom / density).toInt()
+        } else {
+            0
+        }
+        view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, imeHeight)
+        webView.evaluateJavascript(
+            "(function(){document.documentElement.style.setProperty('--keyboard-height','${imeHeight}px');})();",
+            null
+        )
+    }
+
+
+    /**
+     * On every version upgrade, drop stale WebView HTTP cache + unregister any
+     * stale service worker + clear Cache Storage, so cached CSS/JS never lingers
+     * after install -r. Keyed on versionCode; app data (IndexedDB) is NOT touched.
+     */
+    private fun clearCacheOnVersionUpgrade() {
+        val prefs = getSharedPreferences("afritech_web", Context.MODE_PRIVATE)
+        val current = packageVersionCode()
+        val last = prefs.getLong("lastCacheClearedVersion", -1L)
+        if (current <= last) return
+
+        webView.clearCache(true)
+        webView.clearHistory()
+        // no-op on appassets (we don't register a SW there); harmless elsewhere
+        webView.evaluateJavascript(
+            "(async function(){try{" +
+                "if('serviceWorker' in navigator){var rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(function(r){return r.unregister();}));}" +
+                "if(window.caches){var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k);}));}" +
+                "}catch(e){}})();",
+            null
+        )
+        prefs.edit().putLong("lastCacheClearedVersion", current).apply()
+    }
+
+    private fun packageVersionCode(): Long {
+        return try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else { @Suppress("DEPRECATION") info.versionCode.toLong() }
+        } catch (e: Exception) { -1L }
+    }
     /* ---------------------------- permissions --------------------------- */
 
     private fun requiredPermissions(): List<String> {
