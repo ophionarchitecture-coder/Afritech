@@ -26,7 +26,7 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
 /**
- * MainActivity ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â full-screen WebView host for the local AfriChat app.
+ * MainActivity ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â full-screen WebView host for the local AfriChat app.
  *
  * The web app is served from app assets over
  * `https://appassets.androidplatform.net/www/index.html` (a secure origin), so
@@ -61,19 +61,15 @@ class MainActivity : Activity(), NativeMesh.Listener {
 
     @Suppress("DEPRECATION")
     private fun setupWindow() {
-        // Draw behind the bars; insets are forwarded to CSS in applySafeAreaInsets.
-        // API 35+ apps are edge-to-edge already and these setters are no-ops.
+        // NOT edge-to-edge / NOT fullscreen: keep Android system bars visible;
+        // the app is laid out WITHIN them and never overlays them.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            window.statusBarColor = Color.TRANSPARENT
-            window.navigationBarColor = Color.TRANSPARENT
+            window.statusBarColor = Color.parseColor("#080811")
+            window.navigationBarColor = Color.parseColor("#080811")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
+            window.setDecorFitsSystemWindows(true)
         }
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
     }
 
     /* ------------------------------ WebView ----------------------------- */

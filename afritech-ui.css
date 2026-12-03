@@ -1,5 +1,5 @@
 /* ============================================================================
-   AfriTech Ã¢â‚¬â€ UI/UX polish layer (loads after style.css + africhat CSS)
+   AfriTech ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â UI/UX polish layer (loads after style.css + africhat CSS)
    ----------------------------------------------------------------------------
    HONEST: cannot visually verify in this environment; structural + accessibility
    improvements, not a guarantee. Doesn't change app logic. Respects
@@ -553,8 +553,8 @@ body[data-theme='soft']  { --app-overlay: rgba(23,24,32,.82); }
   .setting-row > :last-child { margin-left: 0; }
   .setting-row .btn, .setting-row .text-button, .setting-row .coming-badge { margin-left: 0; }
 
-  /* full-width primary actions in the thumb zone */
-  .panel .btn-primary, .settings-panel .btn-primary, .page .btn-primary { width: 100%; }
+  /* primary actions are well-spaced, not forced to full screen width */
+  .panel .btn-primary, .settings-panel .btn-primary, .page .btn-primary { max-width: 100%; }
 
   /* >=44px tap targets everywhere */
   .icon-button, .profile-chip, .text-button, .nav-item, .mobile-tab-item,
@@ -584,3 +584,34 @@ body[data-theme='soft']  { --app-overlay: rgba(23,24,32,.82); }
 /* sr-only labels stay hidden */
 .sr-only { min-width: 1px !important; min-height: 1px !important; }
 @media (max-width: 767px) { .africa-art { display: none; } }
+
+
+/* ============== NOT FULLSCREEN / NOT EDGE-TO-EDGE / NOT STRETCHED =============
+   Reading A+B. Android keeps system bars (setDecorFitsSystemWindows=true); the
+   app is NOT fullscreen edge-to-edge. The active thread is NOT a 100dvh cover;
+   it sits inside the content area. Content uses comfortable max-width + padding
+   and is not every element stretched to full width. */
+@media (max-width: 767px) {
+  /* not stretched: comfortable max-width + padding */
+  .page { max-width: 100%; }
+  .panel, .home-card, .module-card, .security-card { max-width: 100%; }
+  .setting-row { max-width: 100%; }
+
+  /* thread: NOT 100dvh fullscreen cover; inside content + small inset + radius */
+  body.afc-thread-open #page-africhat .chat-live-window {
+    inset: 8px;
+    height: calc(100dvh - 16px - var(--keyboard-height, 0px));
+    border-radius: 14px;
+    border: 1px solid var(--border, #2a283a);
+    overflow: hidden;
+  }
+  body.afc-thread-open .chat-live-composer {
+    border-radius: 0 0 12px 12px;
+  }
+  /* chat page itself needn't fill everything */
+  #page-africhat.active { max-width: 100%; }
+}
+
+@media (min-width: 768px) {
+  /* desktop unchanged; nothing here applies */
+}

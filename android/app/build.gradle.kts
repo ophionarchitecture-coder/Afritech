@@ -37,7 +37,7 @@ val syncWebAssets = tasks.register<Copy>("syncWebAssets") {
 
 /* ------------------------------ versioning ------------------------------
  * Bump versionCode + versionName on EVERY release.
- *   checked-in baseline: versionCode = 10, versionName = "0.10.0"
+ *   checked-in baseline: versionCode = 11, versionName = "0.11.0"
  * CI / local releases can override WITHOUT editing this file:
  *   ./gradlew assembleRelease -PversionCode=10 -PversionName=0.10.0
  *   APP_VERSION_CODE / APP_VERSION_NAME env vars
@@ -45,10 +45,10 @@ val syncWebAssets = tasks.register<Copy>("syncWebAssets") {
  * update check match the published APK. */
 val appVersionCode = (project.findProperty("versionCode")?.toString()?.toIntOrNull())
     ?: System.getenv("APP_VERSION_CODE")?.toIntOrNull()
-    ?: 10
+    ?: 11
 val appVersionName = (project.findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() })
     ?: System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
-    ?: "0.10.0"
+    ?: "0.11.0"
 
 /* ------------------------------- signing -------------------------------
  * Consistent debug + release signing => installing a NEWER APK upgrades in
